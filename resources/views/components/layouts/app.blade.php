@@ -18,8 +18,8 @@
     <livewire:components.sidebar />
 
     <main class="flex-1 min-w-0 flex flex-col h-dvh relative">
-        <header class="sticky top-0 z-30 glass border-b border-[var(--surface-border)] pt-safe">
-            <div class="h-16 px-4 lg:px-8 flex items-center gap-3">
+        <header class="sticky top-0 z-30 pt-safe lg:pt-4 lg:pr-4 max-lg:glass max-lg:border-b max-lg:border-[var(--surface-border)]">
+            <div class="h-16 px-4 lg:px-5 flex items-center gap-3 lg:card">
                 <a href="{{ route('dashboard') }}" wire:navigate class="lg:hidden shrink-0">
                     <img src="/assets/logo/logo.svg" alt="CoreArr" class="w-8 h-8">
                 </a>
@@ -56,7 +56,7 @@
         </header>
 
         <div id="main-scroll" class="flex-1 overflow-y-auto overscroll-contain scroll-smooth">
-            <div class="max-w-[1800px] mx-auto px-4 py-6 lg:px-8 lg:py-8 pb-32 lg:pb-10 animate-fade-up">
+            <div class="max-w-[1800px] mx-auto px-4 py-6 lg:pl-0 lg:pr-4 lg:pt-6 pb-32 lg:pb-6 animate-fade-up">
                 {{ $slot }}
             </div>
         </div>
