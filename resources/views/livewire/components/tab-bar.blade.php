@@ -21,7 +21,7 @@ new class extends Component {
     $isSecondaryActive = collect($secondaryItems)->contains(fn ($item) => request()->routeIs($item['route']));
 @endphp
 
-<nav x-data="{ menuOpen: false }" @keydown.escape.window="menuOpen = false" class="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pb-safe">
+<nav x-data="{ menuOpen: false }" @keydown.escape.window="menuOpen = false" class="lg:hidden fixed inset-x-0 bottom-0 z-40">
     {{-- More sheet --}}
     <div x-show="menuOpen" x-cloak class="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm" @click="menuOpen = false"
          x-transition:enter="transition-opacity duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
@@ -30,7 +30,7 @@ new class extends Component {
     <div x-show="menuOpen" x-cloak
          x-transition:enter="transition ease-out duration-250" x-transition:enter-start="opacity-0 translate-y-6" x-transition:enter-end="opacity-100 translate-y-0"
          x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 translate-y-6"
-         class="relative card-solid mb-3 p-2 shadow-2xl">
+         class="absolute inset-x-3 bottom-full mb-3 card-solid p-2 shadow-2xl">
         <div class="mx-auto mt-1 mb-2 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700"></div>
         <div class="grid grid-cols-3 gap-1">
             @foreach ($secondaryItems as $item)
@@ -52,8 +52,8 @@ new class extends Component {
         </div>
     </div>
 
-    {{-- Floating tab bar --}}
-    <div class="relative mb-3 card-solid !rounded-[1.4rem] shadow-2xl shadow-zinc-950/20 grid grid-cols-5 h-16 px-1">
+    {{-- Tab bar docked to the bottom edge; its background extends under the iOS home indicator --}}
+    <div class="relative grid grid-cols-5 h-16 px-1 box-content pb-safe bg-[var(--surface-strong)]/95 backdrop-blur-xl border-t border-[var(--surface-border)] shadow-[0_-8px_30px_-12px_rgb(0_0_0/0.25)]">
         @foreach ($mainItems as $item)
             @php $active = request()->routeIs($item['route']); @endphp
             <a href="{{ route($item['route']) }}" wire:navigate.hover
@@ -62,7 +62,7 @@ new class extends Component {
                     <span class="absolute inset-x-2 inset-y-1.5 rounded-2xl bg-core-primary/10"></span>
                 @endif
                 <svg class="relative w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="{{ $active ? '2.2' : '1.8' }}" d="{{ $item['icon'] }}"/></svg>
-                <span class="relative text-[10px] font-semibold truncate max-w-full px-1">{{ __($item['route'] === 'media' ? 'messages.nav_short_media' : $item['label']) }}</span>
+                <span class="relative text-[10px] font-semibold truncate max-w-full px-1">{{ __(match ($item['route']) { 'media' => 'messages.nav_short_media', 'dashboard' => 'messages.nav_short_dashboard', default => $item['label'] }) }}</span>
             </a>
         @endforeach
 

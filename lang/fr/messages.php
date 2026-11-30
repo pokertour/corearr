@@ -683,4 +683,5 @@ return [
     'media_details_saved' => 'Modifications enregistrées',
     'season_search_sent' => 'Recherche lancée pour la saison :number',
     'manual_search_mobile' => 'Manuelle',
+    'nav_short_dashboard' => 'Accueil',
 ];

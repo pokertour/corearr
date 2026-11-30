@@ -56,7 +56,7 @@
         </header>
 
         <div id="main-scroll" class="flex-1 overflow-y-auto overscroll-contain scroll-smooth">
-            <div class="max-w-[1800px] mx-auto px-4 py-6 lg:pl-0 lg:pr-4 lg:pt-6 pb-32 lg:pb-6 animate-fade-up">
+            <div class="max-w-[1800px] mx-auto px-4 py-6 lg:pl-0 lg:pr-4 lg:pt-6 pb-[calc(env(safe-area-inset-bottom)+6rem)] lg:pb-6 animate-fade-up">
                 {{ $slot }}
             </div>
         </div>

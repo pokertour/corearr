@@ -683,4 +683,5 @@ return [
     'media_details_saved' => 'Changes saved',
     'season_search_sent' => 'Search started for season :number',
     'manual_search_mobile' => 'Manual',
+    'nav_short_dashboard' => 'Home',
 ];
