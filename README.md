@@ -52,6 +52,12 @@ Gone are the days of switching between multiple tabs. CoreArr brings everything 
 - **Real-time webhooks**: Add a *Webhook* connection in Sonarr/Radarr (*Settings → Connect*) with the URL shown in *Settings → Real-time notifications*.
 - **Activity page & notification center**: Every event is kept for 30 days and can be filtered by category.
 
+### 🍿 Requests (Jellyseerr)
+- **Discover**: trending, popular and upcoming movies & series, plus full-text search, with availability badges.
+- **Request in one tap**: movies, or series with season selection (already available seasons are greyed out).
+- **Moderate**: approve, decline, retry failed requests or delete them, with a pending counter.
+- **Notifications**: add a *Webhook* agent in Jellyseerr (*Settings → Notifications*) with the URL from *Settings → Real-time notifications* to be alerted about new, approved, declined, failed and available requests.
+
 ### ⚡ Actions Center
 - **One-click maintenance** through each tool's API: refresh & rescan libraries (Sonarr, Radarr, Jellyfin/Emby), RSS sync, search missing items or quality upgrades, Prowlarr → apps sync, Jellyseerr availability/download sync, backups and health checks.
 - **qBittorrent controls**: pause/resume everything, toggle alternative speed limits.

@@ -3,6 +3,7 @@
 namespace App\Services\MediaStack;
 
 use App\Models\ServiceSetting;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -228,12 +229,132 @@ class JellyseerrService
             });
 
             foreach ($responses as $key => $response) {
-                if ($response->successful()) {
+                if ($response instanceof Response && $response->successful()) {
                     $results[$key] = $response->json();
                 }
             }
         }
 
         return $results;
+    }
+
+    /**
+     * Search movies and series (people are filtered out).
+     *
+     * @return array{results: array<int, array<string, mixed>>, totalPages: int}
+     */
+    public function search(string $query, int $page = 1): array
+    {
+        if (! $this->isConfigured() || trim($query) === '') {
+            return ['results' => [], 'totalPages' => 0];
+        }
+
+        // Jellyseerr rejects some reserved characters unless they are percent-encoded.
+        $response = Http::withHeaders($this->getHeaders())->timeout(10)
+            ->get($this->getUrl('search').'?query='.rawurlencode($query).'&page='.$page.'&language='.$this->language());
+
+        return $this->mediaResults($response);
+    }
+
+    /**
+     * Discovery lists: trending, popular movies / series, upcoming movies / series.
+     *
+     * @return array{results: array<int, array<string, mixed>>, totalPages: int}
+     */
+    public function discover(string $list = 'trending', int $page = 1): array
+    {
+        $endpoint = match ($list) {
+            'movies' => 'discover/movies',
+            'tv' => 'discover/tv',
+            'upcoming_movies' => 'discover/movies/upcoming',
+            'upcoming_tv' => 'discover/tv/upcoming',
+            default => 'discover/trending',
+        };
+
+        if (! $this->isConfigured()) {
+            return ['results' => [], 'totalPages' => 0];
+        }
+
+        $response = Http::withHeaders($this->getHeaders())->timeout(10)
+            ->get($this->getUrl($endpoint), ['page' => $page, 'language' => $this->language()]);
+
+        return $this->mediaResults($response);
+    }
+
+    /**
+     * Create a request. For series, $seasons is a list of season numbers (empty = every season).
+     *
+     * @param  array<int, int>  $seasons
+     * @return array{success: bool, message: string|null}
+     */
+    public function createRequest(string $mediaType, int $tmdbId, array $seasons = [], bool $is4k = false): array
+    {
+        if (! $this->isConfigured()) {
+            return ['success' => false, 'message' => null];
+        }
+
+        $payload = ['mediaType' => $mediaType === 'tv' ? 'tv' : 'movie', 'mediaId' => $tmdbId, 'is4k' => $is4k];
+
+        if ($payload['mediaType'] === 'tv') {
+            $payload['seasons'] = $seasons === [] ? 'all' : array_values(array_map('intval', $seasons));
+        }
+
+        $response = Http::withHeaders($this->getHeaders())->timeout(15)->post($this->getUrl('request'), $payload);
+
+        if (! $response->successful()) {
+            Log::warning('Jellyseerr request failed: '.$response->status().' - '.$response->body());
+        }
+
+        return ['success' => $response->successful(), 'message' => $response->json('message')];
+    }
+
+    /**
+     * Approve or decline a pending request.
+     */
+    public function updateRequestStatus(int $requestId, string $status): bool
+    {
+        if (! $this->isConfigured() || ! in_array($status, ['approve', 'decline'], true)) {
+            return false;
+        }
+
+        return Http::withHeaders($this->getHeaders())->timeout(15)
+            ->post($this->getUrl("request/{$requestId}/{$status}"))
+            ->successful();
+    }
+
+    /**
+     * Retry a failed request (re-sends it to Sonarr / Radarr).
+     */
+    public function retryRequest(int $requestId): bool
+    {
+        if (! $this->isConfigured()) {
+            return false;
+        }
+
+        return Http::withHeaders($this->getHeaders())->timeout(15)
+            ->post($this->getUrl("request/{$requestId}/retry"))
+            ->successful();
+    }
+
+    /**
+     * @return array{results: array<int, array<string, mixed>>, totalPages: int}
+     */
+    private function mediaResults(Response $response): array
+    {
+        if (! $response->successful()) {
+            return ['results' => [], 'totalPages' => 0];
+        }
+
+        $results = collect($response->json('results', []))
+            ->filter(fn ($item) => is_array($item) && in_array($item['mediaType'] ?? null, ['movie', 'tv'], true))
+            ->values()
+            ->all();
+
+        return ['results' => $results, 'totalPages' => (int) $response->json('totalPages', 1)];
+    }
+
+    private function language(): string
+    {
+        return str_replace('_', '-', app()->getLocale());
     }
 }

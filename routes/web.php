@@ -19,6 +19,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/cleanup', 'cleanup')->name('cleanup');
     Route::livewire('/activity', 'activity')->name('activity');
     Route::livewire('/actions', 'actions')->name('actions');
+    Route::livewire('/requests', 'requests')->name('requests');
     Route::livewire('/about', 'about')->name('about');
 
     Route::controller(PushSubscriptionController::class)
@@ -40,6 +41,6 @@ Route::get('/media-proxy/{service}/{path}', MediaProxyController::class)
     ->name('media.proxy');
 
 Route::post('/webhooks/{service}/{token}', ArrWebhookController::class)
-    ->whereIn('service', ['sonarr', 'radarr'])
+    ->whereIn('service', ['sonarr', 'radarr', 'jellyseerr'])
     ->middleware('throttle:120,1')
     ->name('webhooks.arr');

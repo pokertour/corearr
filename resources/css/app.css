@@ -45,7 +45,7 @@
     --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
 
     --animate-shrink: shrink 4s linear forwards;
-    --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     --animate-aurora: aurora 22s ease-in-out infinite alternate;
 
     @keyframes shrink {
@@ -53,9 +53,10 @@
         to { width: 0%; }
     }
 
+    /* Ends on "transform: none" so the wrapper doesn't keep a containing block that would trap fixed overlays. */
     @keyframes fade-up {
         from { opacity: 0; transform: translateY(8px); }
-        to { opacity: 1; transform: translateY(0); }
+        to { opacity: 1; transform: none; }
     }
 
     @keyframes aurora {

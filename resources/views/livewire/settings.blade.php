@@ -281,9 +281,9 @@ new #[Layout('components.layouts.app')] #[Title('messages.settings')] class exte
                         <p class="text-sm text-zinc-500 mt-1">{{ __('messages.webhooks_hint') }}</p>
                     </div>
 
-                    @foreach (['sonarr' => 'Sonarr', 'radarr' => 'Radarr'] as $webhookService => $webhookLabel)
+                    @foreach (['sonarr' => 'Sonarr · Settings › Connect › Webhook', 'radarr' => 'Radarr · Settings › Connect › Webhook', 'jellyseerr' => 'Jellyseerr · Settings › Notifications › Webhook'] as $webhookService => $webhookLabel)
                         <div x-data="{ copied: false }">
-                            <label class="field-label">{{ $webhookLabel }} · Settings › Connect › Webhook</label>
+                            <label class="field-label">{{ $webhookLabel }}</label>
                             <div class="flex gap-2">
                                 <input type="text" readonly value="{{ $this->webhookUrl($webhookService) }}" class="field font-mono text-xs" x-ref="url" @focus="$el.select()">
                                 @if ($showWebhookToken)

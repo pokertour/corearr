@@ -95,7 +95,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.activity')] class exte
                     <span @class([
                         'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
                         'bg-emerald-500/10 text-emerald-500' => in_array($itemCategory, [NotificationCategory::DownloadCompleted, NotificationCategory::MediaImported]),
-                        'bg-sky-500/10 text-sky-500' => in_array($itemCategory, [NotificationCategory::MediaGrabbed, NotificationCategory::System]),
+                        'bg-sky-500/10 text-sky-500' => in_array($itemCategory, [NotificationCategory::MediaGrabbed, NotificationCategory::MediaRequested, NotificationCategory::System]),
                         'bg-amber-500/10 text-amber-500' => in_array($itemCategory, [NotificationCategory::HealthIssue, NotificationCategory::DiskSpaceLow]),
                         'bg-rose-500/10 text-rose-500' => $itemCategory === NotificationCategory::IndexerDown,
                     ])>

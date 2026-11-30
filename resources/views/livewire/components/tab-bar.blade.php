@@ -15,7 +15,7 @@ new class extends Component {
 @php
     use App\Support\Navigation;
 
-    $mainItems = array_map(fn ($route) => Navigation::find($route), ['dashboard', 'media', 'torrents', 'activity']);
+    $mainItems = array_map(fn ($route) => Navigation::find($route), ['dashboard', 'media', 'requests', 'torrents']);
     $mainRoutes = array_column($mainItems, 'route');
     $secondaryItems = array_values(array_filter(Navigation::flat(), fn ($item) => ! in_array($item['route'], $mainRoutes, true)));
     $isSecondaryActive = collect($secondaryItems)->contains(fn ($item) => request()->routeIs($item['route']));
