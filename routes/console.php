@@ -3,6 +3,7 @@
 use App\Jobs\MonitorMediaStack;
 use App\Jobs\RecordPlaybackActivity;
 use App\Jobs\RecordQbittorrentSpeedSample;
+use App\Jobs\SendReleaseDayNotifications;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Artisan;
@@ -41,3 +42,11 @@ Schedule::call(static function (): void {
     ->name('record-playback-activity')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+Schedule::call(static function (): void {
+    dispatch_sync(new SendReleaseDayNotifications);
+})
+    ->name('release-day-notifications')
+    ->dailyAt((string) config('corearr.release_notification_time', '09:00'))
+    ->timezone((string) config('app.timezone'))
+    ->withoutOverlapping(30);

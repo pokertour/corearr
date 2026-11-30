@@ -52,6 +52,12 @@ Gone are the days of switching between multiple tabs. CoreArr brings everything 
 - **Real-time webhooks**: Add a *Webhook* connection in Sonarr/Radarr (*Settings → Connect*) with the URL shown in *Settings → Real-time notifications*.
 - **Activity page & notification center**: Every event is kept for 30 days and can be filtered by category.
 
+### 📅 Release Calendar
+- **Month view** (desktop) and **agenda** (mobile) of upcoming episodes (Sonarr) and movie releases — cinema, digital, physical (Radarr).
+- **Jellyseerr requests included**: requested titles are flagged with who asked for them, and requests not yet in Sonarr/Radarr still appear (next episode, release dates).
+- Filters (all / requests / movies / series); click a release to open its media details.
+- **Release-day notifications**: every morning (`COREARR_RELEASE_NOTIFICATION_TIME`, default 09:00 in `APP_TIMEZONE`), a push for each requested title released that day.
+
 ### ▶️ Playback Statistics (Emby / Jellyfin)
 - **Now playing**: live streams with user, device, progress, pause state and direct play / transcode.
 - **History built automatically**: active sessions are sampled every minute (no plugin required); past plays can be imported from the *Playback Reporting* plugin.
