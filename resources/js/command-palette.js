@@ -41,7 +41,7 @@ export function registerCommandPalette(Alpine) {
             this.open = true;
             this.query = '';
             this.active = 0;
-            this.$nextTick(() => this.$refs.input?.focus());
+            requestAnimationFrame(() => setTimeout(() => this.$refs.input?.focus(), 30));
         },
 
         close() {

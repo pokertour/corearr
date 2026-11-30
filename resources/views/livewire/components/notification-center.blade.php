@@ -96,7 +96,7 @@ new class extends Component {
             <button type="button" x-show="supported" @click="toggle()" :disabled="busy" class="btn btn-ghost flex-1 text-xs py-2">
                 <span x-text="subscribed ? @js(__('messages.push_disable')) : @js(__('messages.push_enable'))"></span>
             </button>
-            <a href="{{ route('activity') }}" wire:navigate class="btn btn-ghost flex-1 text-xs py-2">{{ __('messages.view_all') }}</a>
+            <a href="{{ route('activity') }}" wire:navigate class="btn btn-ghost flex-1 text-xs py-2">{{ __('messages.view_all_activity') }}</a>
         </div>
     </div>
 </div>

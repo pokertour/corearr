@@ -488,4 +488,5 @@ return [
     'nav_short_media' => 'Médias',
     'install_app' => 'Installer CoreArr',
     'install_app_hint' => 'Sur l\'écran d\'accueil ou le dock',
+    'view_all_activity' => 'Toute l\'activité',
 ];

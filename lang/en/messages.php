@@ -488,4 +488,5 @@ return [
     'nav_short_media' => 'Library',
     'install_app' => 'Install CoreArr',
     'install_app_hint' => 'Add it to your home screen or dock',
+    'view_all_activity' => 'All activity',
 ];
