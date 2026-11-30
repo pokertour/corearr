@@ -486,4 +486,6 @@ return [
     'disconnect_confirm' => 'Remove the :service configuration?',
     'service_disconnected' => ':service disconnected',
     'nav_short_media' => 'Library',
+    'install_app' => 'Install CoreArr',
+    'install_app_hint' => 'Add it to your home screen or dock',
 ];

@@ -4,7 +4,6 @@ namespace App\Notifications;
 
 use App\Enums\NotificationCategory;
 use App\Models\User;
-use App\Services\Notifications\VapidKeys;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -36,7 +35,6 @@ class StackAlert extends Notification implements ShouldQueue
         $channels = ['database'];
 
         if ($notifiable->pushSubscriptions()->exists()) {
-            app(VapidKeys::class)->configure();
             $channels[] = WebPushChannel::class;
         }
 

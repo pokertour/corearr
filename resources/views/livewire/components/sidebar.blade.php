@@ -52,6 +52,16 @@ new class extends Component {
             @endforeach
         </nav>
 
+        <div x-data="installPrompt" x-show="available" x-cloak class="mt-4">
+            <button type="button" @click="install()" class="w-full flex items-center gap-3 p-3 rounded-xl bg-linear-to-r from-core-primary/15 to-core-secondary/10 border border-core-primary/20 text-left cursor-pointer hover:from-core-primary/25 transition">
+                <svg class="w-5 h-5 text-core-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                <span class="min-w-0">
+                    <span class="block text-sm font-semibold">{{ __('messages.install_app') }}</span>
+                    <span class="block text-[11px] text-zinc-500">{{ __('messages.install_app_hint') }}</span>
+                </span>
+            </button>
+        </div>
+
         <div class="pt-4 mt-4 border-t border-[var(--surface-border)]">
             <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-zinc-500/8 transition group">
                 <a href="{{ route('profile') }}" wire:navigate class="flex items-center gap-3 flex-1 min-w-0">

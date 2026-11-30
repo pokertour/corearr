@@ -486,4 +486,6 @@ return [
     'disconnect_confirm' => 'Supprimer la configuration de :service ?',
     'service_disconnected' => ':service déconnecté',
     'nav_short_media' => 'Médias',
+    'install_app' => 'Installer CoreArr',
+    'install_app_hint' => 'Sur l\'écran d\'accueil ou le dock',
 ];

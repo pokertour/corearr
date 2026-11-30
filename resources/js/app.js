@@ -18,3 +18,34 @@ if ('serviceWorker' in navigator) {
         }
     });
 }
+
+// "Install CoreArr" button: keep the deferred prompt and expose it to Alpine.
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    window.dispatchEvent(new CustomEvent('corearr-installable'));
+});
+
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('installPrompt', () => ({
+        available: !!deferredInstallPrompt,
+
+        init() {
+            window.addEventListener('corearr-installable', () => (this.available = true));
+            window.addEventListener('appinstalled', () => (this.available = false));
+        },
+
+        async install() {
+            if (!deferredInstallPrompt) {
+                return;
+            }
+
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            this.available = false;
+        },
+    }));
+});

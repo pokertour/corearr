@@ -45,7 +45,8 @@ RUN install-php-extensions \
     mbstring \
     redis \
     pcntl \
-    posix
+    posix \
+    gmp
 
 
 # Config Supervisor

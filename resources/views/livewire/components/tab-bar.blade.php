@@ -41,6 +41,10 @@ new class extends Component {
                     {{ __($item['label']) }}
                 </a>
             @endforeach
+            <button type="button" x-data="installPrompt" x-show="available" x-cloak @click="install(); menuOpen = false" class="flex flex-col items-center gap-1.5 rounded-xl py-3.5 text-[11px] font-semibold text-core-primary active:bg-core-primary/10 cursor-pointer">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                {{ __('messages.install_app') }}
+            </button>
             <button type="button" wire:click="logout" class="flex flex-col items-center gap-1.5 rounded-xl py-3.5 text-[11px] font-semibold text-red-500 active:bg-red-500/10 cursor-pointer">
                 <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                 {{ __('messages.logout') }}

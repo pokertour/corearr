@@ -8,7 +8,7 @@
   *A unified, modern, and high-performance dashboard for your "Arr" ecosystem.*
   
   [![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-  [![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
+  [![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
   [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
   [![Livewire](https://img.shields.io/badge/Livewire-v4-FB70A9?style=for-the-badge&logo=livewire&logoColor=white)](https://livewire.laravel.com)
   [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
@@ -44,6 +44,23 @@ Gone are the days of switching between multiple tabs. CoreArr brings everything 
 ### 🔍 Indexer Integration
 - **Prowlarr Support**: Manage your indexers and test connectivity directly within CoreArr.
 - **Interactive Search**: Search for releases and trigger downloads instantly.
+
+### 🔔 Push Notifications & Activity Feed
+- **Installable PWA**: Add CoreArr to your phone's home screen or your desktop dock (offline page included).
+- **Web Push**: Get notified when a download finishes, a release is grabbed or imported, a disk is almost full, an indexer goes down or a health check fails — even when the app is closed.
+- **Per-category preferences**: Choose what you want to receive from *Profile & Security → Push notifications*.
+- **Real-time webhooks**: Add a *Webhook* connection in Sonarr/Radarr (*Settings → Connect*) with the URL shown in *Settings → Real-time notifications*.
+- **Activity page & notification center**: Every event is kept for 30 days and can be filtered by category.
+
+### ⌨️ Productivity
+- **Command palette**: Press `Ctrl/⌘ + K` to jump to any page, toggle the theme or search your library.
+- **Light / dark / system theme** and a fully responsive layout with a mobile tab bar.
+
+### 🛡️ Security
+- Registration is disabled: accounts are created by the first-run seeder only.
+- API keys and passwords are encrypted at rest and never sent back to the browser.
+- The artwork proxy only serves Sonarr/Radarr `MediaCover` images.
+- Two-factor authentication (TOTP) with password confirmation, login throttling per account and IP, strict security headers.
 
 ---
 
@@ -98,6 +115,8 @@ docker compose up -d
 ```
 
 Get the default user in the docker log
+
+> 🔔 **Push notifications require HTTPS** (browsers only allow them on secure origins). Put CoreArr behind your usual reverse proxy (Traefik, Caddy, Nginx Proxy Manager…). On iOS/iPadOS, add CoreArr to the home screen first, then enable notifications from the profile page.
 
 #### 3. Image Registry (GHCR)
 A pre-built, optimized image is available on the **GitHub Container Registry**:
