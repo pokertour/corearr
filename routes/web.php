@@ -18,6 +18,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/prowlarr', 'prowlarr')->name('prowlarr');
     Route::livewire('/cleanup', 'cleanup')->name('cleanup');
     Route::livewire('/activity', 'activity')->name('activity');
+    Route::livewire('/actions', 'actions')->name('actions');
     Route::livewire('/about', 'about')->name('about');
 
     Route::controller(PushSubscriptionController::class)

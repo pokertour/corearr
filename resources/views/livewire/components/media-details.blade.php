@@ -101,18 +101,33 @@ new class extends Component
             return;
         }
 
-        $service = new MediaStackService;
-        $commandName = $this->service === 'radarr' ? 'MoviesSearch' : 'SeriesSearch';
-        $paramName = $this->service === 'radarr' ? 'movieIds' : 'seriesIds';
+        // Radarr expects a list of movie ids, Sonarr a single series id.
+        $success = $this->service === 'radarr'
+            ? (new MediaStackService)->triggerBgCommand('radarr', 'MoviesSearch', ['movieIds' => [$this->media['id']]])
+            : (new MediaStackService)->triggerBgCommand('sonarr', 'SeriesSearch', ['seriesId' => $this->media['id']]);
 
-        $success = $service->triggerBgCommand($this->service, $commandName, [
-            $paramName => [$this->media['id']],
-        ]);
+        $this->dispatch(
+            'notify',
+            title: $success ? __('messages.media_details_search_sent', ['title' => $this->media['title']]) : __('messages.error_performing_action'),
+            type: $success ? 'success' : 'error',
+        );
+    }
 
-        if ($success) {
-            $this->dispatch('toast', message: __('messages.media_details_search_sent', ['title' => $this->media['title']]), type: 'success');
-            $this->close();
+    public function refreshMedia(): void
+    {
+        if (! $this->media) {
+            return;
         }
+
+        $success = $this->service === 'radarr'
+            ? (new MediaStackService)->triggerBgCommand('radarr', 'RefreshMovie', ['movieIds' => [$this->media['id']]])
+            : (new MediaStackService)->triggerBgCommand('sonarr', 'RefreshSeries', ['seriesId' => $this->media['id']]);
+
+        $this->dispatch(
+            'notify',
+            title: $success ? __('messages.media_refresh_sent', ['title' => $this->media['title']]) : __('messages.error_performing_action'),
+            type: $success ? 'success' : 'error',
+        );
     }
 
     public function openInteractiveSearchGlobal(): void
@@ -309,6 +324,12 @@ new class extends Component
                         <div class="absolute inset-0 bg-linear-to-t from-white dark:from-zinc-950 via-transparent to-transparent"></div>
                         
                         <div class="absolute top-6 right-6 flex gap-2 z-20">
+                             <button wire:click="triggerSearch" wire:loading.attr="disabled" wire:target="triggerSearch" class="p-2.5 bg-white/40 dark:bg-black/20 backdrop-blur-md rounded-xl text-zinc-900 dark:text-white hover:bg-white/60 transition cursor-pointer" title="{{ __('messages.media_search_now') }}">
+                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                             </button>
+                             <button wire:click="refreshMedia" wire:loading.attr="disabled" wire:target="refreshMedia" class="p-2.5 bg-white/40 dark:bg-black/20 backdrop-blur-md rounded-xl text-zinc-900 dark:text-white hover:bg-white/60 transition cursor-pointer" title="{{ __('messages.media_refresh_scan') }}">
+                                 <svg wire:loading.class="animate-spin" wire:target="refreshMedia" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                             </button>
                              <button wire:click="toggleMonitored" class="p-2.5 bg-white/40 dark:bg-black/20 backdrop-blur-md rounded-xl text-zinc-900 dark:text-white hover:bg-white/60 transition group cursor-pointer" title="{{ __('messages.media_details_monitoring') }}">
                                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 {{ ($media['monitored'] ?? false) ? 'text-green-500 fill-current' : 'text-zinc-500' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
                              </button>

@@ -64,7 +64,11 @@ export function registerCommandPalette(Alpine) {
 
             this.close();
 
-            if (item.action === 'theme') {
+            if (item.action === 'stack') {
+                if (!item.confirm || window.confirm(item.confirm)) {
+                    window.Livewire?.dispatch('run-stack-action', { action: item.value });
+                }
+            } else if (item.action === 'theme') {
                 window.toggleCoreArrTheme();
             } else if (item.action === 'logout') {
                 document.getElementById('command-palette-logout')?.submit();

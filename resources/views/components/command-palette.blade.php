@@ -8,6 +8,24 @@
             'href' => route($item['route'], absolute: false),
             'keywords' => $item['route'],
         ])
+        ->merge(rescue(function () {
+            $runner = app(\App\Services\MediaStack\StackActionService::class);
+            $services = $runner->configuredServices();
+
+            return collect(\App\Enums\StackAction::cases())
+                ->filter(fn ($action) => $runner->isAvailable($action, $services))
+                ->map(fn ($action) => [
+                    'id' => 'stack-'.$action->value,
+                    'label' => \App\Support\ServiceMeta::get($action->service())['label'].' · '.$action->label(),
+                    'group' => __('messages.quick_actions'),
+                    'icon' => $action->icon(),
+                    'action' => 'stack',
+                    'value' => $action->value,
+                    'confirm' => $action->needsConfirmation() ? __('messages.action_confirm', ['action' => $action->label()]) : null,
+                    'keywords' => $action->service().' scan sync '.$action->description(),
+                ])
+                ->values();
+        }, collect(), report: false))
         ->push([
             'id' => 'theme',
             'label' => __('messages.toggle_theme'),

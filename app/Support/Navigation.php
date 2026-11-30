@@ -21,6 +21,7 @@ class Navigation
                 self::item('media', 'messages.media', 'M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z'),
                 self::item('torrents', 'messages.torrents', 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'),
                 self::item('prowlarr', 'messages.indexers', 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'),
+                self::item('actions', 'messages.actions_center', 'M13 10V3L4 14h7v7l9-11h-7z'),
                 self::item('cleanup', 'messages.cleanup', 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'),
             ],
             'messages.nav_system' => [

@@ -65,6 +65,7 @@
     <livewire:components.tab-bar />
 
     <x-command-palette />
+    <livewire:components.action-runner />
 
     @livewireScripts
     <livewire:components.toast />

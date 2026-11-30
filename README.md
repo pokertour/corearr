@@ -52,6 +52,13 @@ Gone are the days of switching between multiple tabs. CoreArr brings everything 
 - **Real-time webhooks**: Add a *Webhook* connection in Sonarr/Radarr (*Settings → Connect*) with the URL shown in *Settings → Real-time notifications*.
 - **Activity page & notification center**: Every event is kept for 30 days and can be filtered by category.
 
+### ⚡ Actions Center
+- **One-click maintenance** through each tool's API: refresh & rescan libraries (Sonarr, Radarr, Jellyfin/Emby), RSS sync, search missing items or quality upgrades, Prowlarr → apps sync, Jellyseerr availability/download sync, backups and health checks.
+- **qBittorrent controls**: pause/resume everything, toggle alternative speed limits.
+- **Live task queue** of Sonarr/Radarr/Prowlarr commands and a status board (version, reachability, health warnings).
+- **Per-media actions**: "Search now" and "Refresh & rescan" right from the media details panel.
+- Every action is also available from the command palette.
+
 ### ⌨️ Productivity
 - **Command palette**: Press `Ctrl/⌘ + K` to jump to any page, toggle the theme or search your library.
 - **Light / dark / system theme** and a fully responsive layout with a mobile tab bar.
