@@ -10,7 +10,7 @@
 
             <button type="submit" class="btn btn-primary w-full py-3">{{ __('messages.send_reset_link') }}</button>
 
-            <a href="{{ route('login') }}" class="block text-center text-sm font-medium text-zinc-500 hover:text-core-primary transition">&larr; {{ __('messages.back_to_login') }}</a>
+            <a href="{{ route('login') }}" wire:navigate class="block text-center text-sm font-medium text-zinc-500 hover:text-core-primary transition">&larr; {{ __('messages.back_to_login') }}</a>
         </form>
     </x-auth-card>
 </x-layouts.guest>

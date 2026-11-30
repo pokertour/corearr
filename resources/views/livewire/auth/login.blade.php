@@ -90,7 +90,7 @@ new class extends Component {
         <div x-data="{ show: false }">
             <div class="flex items-center justify-between">
                 <label for="password" class="field-label">{{ __('messages.password_label') }}</label>
-                <a href="{{ route('password.request') }}" class="text-xs font-semibold text-core-primary hover:underline mb-1.5">{{ __('messages.forgot_password') }}</a>
+                <a href="{{ route('password.request') }}" wire:navigate class="text-xs font-semibold text-core-primary hover:underline mb-1.5">{{ __('messages.forgot_password') }}</a>
             </div>
             <div class="relative">
                 <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>

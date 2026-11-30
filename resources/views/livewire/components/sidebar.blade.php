@@ -32,7 +32,7 @@ new class extends Component {
                     <div class="space-y-0.5">
                         @foreach ($links as $link)
                             @php $active = request()->routeIs($link['route']); @endphp
-                            <a href="{{ route($link['route']) }}" wire:navigate
+                            <a href="{{ route($link['route']) }}" wire:navigate.hover
                                @class([
                                    'group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150',
                                    'text-core-text bg-linear-to-r from-core-primary/15 to-core-secondary/5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-core-primary)_20%,transparent)]' => $active,

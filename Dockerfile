@@ -1,83 +1,61 @@
-# --- Étape 1 : Dépendances PHP (Composer) ---
+# --- Stage 1: PHP dependencies (Composer) ---
 FROM composer:latest AS php-builder
 WORKDIR /app
-COPY composer.* ./
-# Installation sans scripts pour éviter les erreurs liées aux dossiers manquants
-RUN composer install --no-dev --no-scripts --no-autoloader --ignore-platform-reqs
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --prefer-dist --ignore-platform-reqs
 COPY . .
-RUN composer dump-autoload --optimize --no-dev
+RUN composer dump-autoload --optimize --classmap-authoritative --no-dev --ignore-platform-reqs
 
-# --- Étape 2 : Compilation des Assets (Node) ---
+# --- Stage 2: Front-end assets (Vite) ---
 FROM node:22-alpine AS assets-builder
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY . .
-# On récupère le dossier vendor pour que Tailwind 4 trouve flux.css
+# Tailwind 4 needs vendor/ to find flux.css
 COPY --from=php-builder /app/vendor ./vendor
 RUN npm run build
 
-# --- Étape 3 : L'image finale (Octane + FrankenPHP 8.5) ---
+# --- Stage 3: Runtime (Laravel Octane on FrankenPHP worker mode, PHP 8.5) ---
 FROM dunglas/frankenphp:1-php8.5-alpine
 
-# Configuration globale pour Octane et Redis (Baked-in)
 ENV OCTANE_SERVER=frankenphp \
+    OCTANE_WORKERS=auto \
     REDIS_HOST=redis \
     CACHE_STORE=redis \
     SESSION_DRIVER=redis \
     QUEUE_CONNECTION=redis \
     APP_ENV=production \
+    APP_DEBUG=false \
+    APP_NAME="CoreArr" \
     APP_RUNTIME_CACHE=true
 
-# Installation des dépendances système (Supervisor)
-RUN apk add --no-cache supervisor git
+RUN apk add --no-cache supervisor \
+    && install-php-extensions \
+        gd exif pdo_mysql pdo_pgsql zip intl bcmath gmp \
+        opcache mbstring redis pcntl posix
 
-# Installation des extensions via l'installeur pré-inclus
-RUN install-php-extensions \
-    gd \
-    exif \
-    pdo_mysql \
-    pdo_pgsql \
-    zip \
-    intl \
-    bcmath \
-    opcache \
-    mbstring \
-    redis \
-    pcntl \
-    posix \
-    gmp
-
-
-# Config Supervisor
+COPY docker/php.ini $PHP_INI_DIR/conf.d/zz-corearr.ini
 COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-
-# Script d'entrée (Entrypoint)
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-# Installation de Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
 WORKDIR /var/www/html
 
-# Copie du code, vendor et assets
 COPY . .
 COPY --from=php-builder /app/vendor ./vendor
 COPY --from=assets-builder /app/public/build ./public/build
 
-# Ensure storage directories exist and set permissions
-RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views database /config/caddy /data/caddy \
+RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs database /config/caddy /data/caddy \
     && chown -R www-data:www-data /var/www/html /config /data
 
-ENV APP_ENV="production"
-ENV APP_DEBUG="false"
-ENV APP_NAME="CoreArr"
 ARG APP_VERSION=dev
 RUN echo "${APP_VERSION}" > /etc/corearr_version
 ENV APP_VERSION=${APP_VERSION}
 
-# FrankenPHP utilise le port 80 par défaut
 EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD wget -q --spider http://127.0.0.1/up || exit 1
 
 ENTRYPOINT ["entrypoint.sh"]

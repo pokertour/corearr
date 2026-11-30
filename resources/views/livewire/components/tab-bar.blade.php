@@ -56,7 +56,7 @@ new class extends Component {
     <div class="relative mb-3 card-solid !rounded-[1.4rem] shadow-2xl shadow-zinc-950/20 grid grid-cols-5 h-16 px-1">
         @foreach ($mainItems as $item)
             @php $active = request()->routeIs($item['route']); @endphp
-            <a href="{{ route($item['route']) }}" wire:navigate
+            <a href="{{ route($item['route']) }}" wire:navigate.hover
                @class(['relative flex flex-col items-center justify-center gap-1 transition-colors', 'text-core-primary' => $active, 'text-zinc-400' => ! $active])>
                 @if ($active)
                     <span class="absolute inset-x-2 inset-y-1.5 rounded-2xl bg-core-primary/10"></span>

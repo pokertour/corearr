@@ -33,9 +33,8 @@ php artisan storage:link --force
 # Optimisations (seulement en production pour ne pas bloquer le dev)
 if [ "$APP_ENV" = "production" ]; then
     echo "🏗️  Optimisation pour la production..."
-    php artisan config:cache
-    php artisan route:cache
-    php artisan view:cache
+    # config, routes, events and compiled views in one go
+    php artisan optimize
 fi
 
 echo "🚀 CoreArr (Octane + FrankenPHP 8.5) est prêt !"
