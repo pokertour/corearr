@@ -43,7 +43,7 @@ new #[Lazy] class extends Component {
     public function placeholder()
     {
         return <<<'HTML'
-        <div class="h-72 flex flex-col items-center justify-center bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl animate-pulse">
+        <div class="h-72 flex flex-col items-center justify-center card animate-pulse">
             <div class="w-12 h-12 rounded-full bg-zinc-100 dark:bg-zinc-800 mb-4"></div>
             <div class="w-1/2 h-4 bg-zinc-100 dark:bg-zinc-800 rounded mb-2"></div>
             <div class="w-1/3 h-3 bg-zinc-100 dark:bg-zinc-800 rounded"></div>
@@ -54,7 +54,7 @@ new #[Lazy] class extends Component {
 
 ?>
 
-<div wire:init="loadData" class="xl:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+<div wire:init="loadData" class="xl:col-span-2 card p-5 shadow-sm">
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
         <div>
             <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ __('messages.dashboard_lib_codec_title') }}</h4>

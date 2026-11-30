@@ -125,14 +125,14 @@ new #[Livewire\Attributes\Layout('components.layouts.app')] #[Livewire\Attribute
 <div class="space-y-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            <h2 class="page-title">
                 {{ __('messages.indexer_management') }}</h2>
             <p class="text-sm text-zinc-500">{{ __('messages.indexer_subtitle') }}</p>
         </div>
 
         <div class="flex items-center gap-3">
             <button wire:click="testAll"
-                class="cursor-pointer px-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-sm font-bold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition flex items-center gap-2">
+                class="cursor-pointer px-4 py-2 card rounded-xl text-sm font-bold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -165,13 +165,13 @@ new #[Livewire\Attributes\Layout('components.layouts.app')] #[Livewire\Attribute
                 {{ __('messages.not_configured_subtitle', ['service' => 'Prowlarr', 'type' => __('messages.indexers')]) }}
             </p>
             <a href="/settings" wire:navigate
-                class="px-6 py-2.5 bg-core-primary text-white font-bold rounded-xl shadow-lg shadow-core-primary/20 hover:bg-core-primary/90 transition">
+                class="btn btn-primary px-6">
                 {{ __('messages.go_to_settings') }}
             </a>
         </div>
     @else
         <div
-            class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden">
+            class="card shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>

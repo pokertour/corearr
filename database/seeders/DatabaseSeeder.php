@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
@@ -28,9 +27,7 @@ class DatabaseSeeder extends Seeder
 
             $message = "🔐 CoreArr : Premier déploiement. Utilisateur admin@corearr.local créé avec le mot de passe : {$password}";
 
-            // Log dans le fichier ET console Docker
-            Log::info($message);
-
+            // Console only (Docker logs): the clear-text password must never be persisted in storage/logs.
             if ($this->command) {
                 $this->command->info($message);
                 $this->command->warn('Veuillez noter ce mot de passe !! Il est également disponible dans les logs du container.');

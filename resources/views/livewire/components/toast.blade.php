@@ -6,7 +6,7 @@ new class extends Component {};
 
 ?>
 
-<div class="fixed top-4 right-4 z-50 flex flex-col gap-3 w-80 pointer-events-none"
+<div class="fixed z-[60] flex flex-col gap-3 pointer-events-none inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] sm:inset-x-auto sm:right-5 sm:top-5 sm:w-96"
      x-data="{ 
         toasts: [],
         add(e) {
@@ -31,8 +31,7 @@ new class extends Component {};
              x-transition:leave="transition ease-in duration-200"
              x-transition:leave-start="opacity-100 translate-x-0 scale-100"
              x-transition:leave-end="opacity-0 translate-x-8 scale-95"
-             class="pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-xl border
-                    bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700/50"
+             class="pointer-events-auto flex items-start gap-3 p-4 card-solid shadow-2xl"
              :class="{
                  'shadow-green-500/10': toast.type === 'success',
                  'shadow-red-500/10': toast.type === 'error',
@@ -57,7 +56,7 @@ new class extends Component {};
             <!-- Content -->
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100" x-text="toast.title"></p>
-                <p x-show="toast.message" class="text-xs text-zinc-500 mt-0.5 truncate" x-text="toast.message"></p>
+                <p x-show="toast.message" class="text-xs text-zinc-500 mt-0.5 line-clamp-2" x-text="toast.message"></p>
 
                 <!-- Progress bar -->
                 <div class="mt-2 h-0.5 rounded-full overflow-hidden"

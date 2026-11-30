@@ -11,7 +11,7 @@ new class extends Component {
 
 ?>
 
-<div class="xl:col-span-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+<div class="xl:col-span-1 card p-5 shadow-sm">
     <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 mb-4">{{ __('messages.ops_request_pipeline_title') }}</h4>
     <p class="text-[11px] text-zinc-500 mb-3">{{ __('messages.ops_source_jellyseerr_live') }}</p>
     @if ($jellyseerrConfigured && ! empty($requestPipelineStats))

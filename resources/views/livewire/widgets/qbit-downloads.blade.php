@@ -28,7 +28,7 @@ new #[Lazy] class extends Component {
     public function placeholder()
     {
         return <<<'HTML'
-        <div class="h-64 flex flex-col items-center justify-center bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl animate-pulse">
+        <div class="h-64 flex flex-col items-center justify-center card animate-pulse">
             <div class="w-10 h-10 bg-zinc-200 dark:bg-zinc-800 rounded-full mb-3 text-zinc-300 flex items-center justify-center">
                  <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
             </div>
@@ -61,7 +61,7 @@ new #[Lazy] class extends Component {
 
 ?>
 
-<div wire:init="loadData" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm overflow-hidden h-full text-zinc-900 dark:text-zinc-100">
+<div wire:init="loadData" class="card p-6 shadow-sm overflow-hidden h-full text-zinc-900 dark:text-zinc-100">
     <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500">

@@ -9,51 +9,355 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-display: "Inter", ui-sans-serif, system-ui;
+    --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-    /* Couleurs de marque (Brand) */
+    /* Brand */
     --color-brand-blue: #0284C7;
-    --color-brand-teal: #2DD4BF;
+    --color-brand-teal: #14B8A6;
     --color-brand-blue-neon: #38BDF8;
-    --color-brand-teal-neon: #4FD1C5;
+    --color-brand-teal-neon: #2DD4BF;
+    --color-brand-violet: #8B5CF6;
 
-    /* Palette sémantique CoreArr — Mode Light */
-    --color-core-bg: #EFF6FF;       /* Bleu très doux, aéré */
+    /*
+     * "Ink" neutrals: the whole UI is built on the zinc scale, so re-tinting it
+     * gives every existing view the new cool, slightly blue look for free.
+     */
+    --color-zinc-50: #F6F8FB;
+    --color-zinc-100: #EDF1F7;
+    --color-zinc-200: #DDE3ED;
+    --color-zinc-300: #C3CCDA;
+    --color-zinc-400: #8E99AD;
+    --color-zinc-500: #677288;
+    --color-zinc-600: #4B5468;
+    --color-zinc-700: #333B4D;
+    --color-zinc-800: #1D2433;
+    --color-zinc-900: #111623;
+    --color-zinc-950: #080B13;
+
+    --color-core-bg: #F3F6FB;
     --color-core-card: #FFFFFF;
-    --color-core-text: #0F172A;     /* Slate 950 — meilleur contraste */
+    --color-core-text: #0B1020;
     --color-core-primary: var(--color-brand-blue);
     --color-core-secondary: var(--color-brand-teal);
+
+    --shadow-glow: 0 0 0 1px rgb(56 189 248 / 0.15), 0 10px 40px -10px rgb(56 189 248 / 0.35);
+    --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+
+    --animate-shrink: shrink 4s linear forwards;
+    --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    --animate-aurora: aurora 22s ease-in-out infinite alternate;
 
     @keyframes shrink {
         from { width: 100%; }
         to { width: 0%; }
+    }
+
+    /* Ends on "transform: none" so the wrapper doesn't keep a containing block that would trap fixed overlays. */
+    @keyframes fade-up {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: none; }
+    }
+
+    @keyframes aurora {
+        0% { transform: translate3d(0, 0, 0) scale(1); }
+        50% { transform: translate3d(4%, -3%, 0) scale(1.08); }
+        100% { transform: translate3d(-3%, 4%, 0) scale(0.96); }
     }
 }
 
 @layer base {
     :root {
-        /* Variables CSS brutes pour usage direct (sidebar, etc.) */
-        --sidebar-bg: #E0EFFE;
+        --sidebar-bg: transparent;
+        --surface: rgb(255 255 255 / 0.82);
+        --surface-strong: #FFFFFF;
+        --surface-border: rgb(15 23 42 / 0.08);
+        --surface-highlight: rgb(255 255 255 / 0.9);
+        /* Chart series (validated categorical slots, light surface) */
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --series-3: #00b894;
+        color-scheme: light;
     }
 
-    /* Mode Sombre */
     .dark, :root:where(.dark) {
-        --color-core-bg: #000000;
-        --color-core-card: #111827;
-        --color-core-text: #F3F4F6;
+        --color-core-bg: #06080F;
+        --color-core-card: #0E1320;
+        --color-core-text: #E8ECF4;
         --color-core-primary: var(--color-brand-blue-neon);
         --color-core-secondary: var(--color-brand-teal-neon);
-        --sidebar-bg: #000000;
+        --surface: rgb(17 22 35 / 0.66);
+        --surface-strong: #0F1422;
+        --surface-border: rgb(255 255 255 / 0.07);
+        --surface-highlight: rgb(255 255 255 / 0.04);
+        --series-1: #338ced;
+        --series-2: #e76624;
+        --series-3: #00a888;
+        color-scheme: dark;
+    }
+
+    html {
+        -webkit-tap-highlight-color: transparent;
+        text-rendering: optimizeLegibility;
     }
 
     body {
         color: var(--color-core-text);
         background-color: var(--color-core-bg);
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
     }
 
-    @keyframes shrink {
-        from { width: 100%; }
-        to { width: 0%; }
+    ::selection {
+        background: color-mix(in oklab, var(--color-core-primary) 35%, transparent);
     }
+
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--color-zinc-400) 45%, transparent) transparent;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-core-primary);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+/* ---------- Surfaces ---------- */
+
+@utility card {
+    background: var(--surface);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-card), inset 0 1px 0 var(--surface-highlight);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+@utility card-solid {
+    background: var(--surface-strong);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-card);
+}
+
+@utility card-interactive {
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+        transform: translateY(-2px);
+        border-color: color-mix(in oklab, var(--color-core-primary) 35%, transparent);
+        box-shadow: var(--shadow-glow);
+    }
+}
+
+@utility glass {
+    background: color-mix(in oklab, var(--color-core-bg) 72%, transparent);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* ---------- Forms ---------- */
+
+@utility field {
+    width: 100%;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--surface-border);
+    background: color-mix(in oklab, var(--color-zinc-100) 70%, transparent);
+    padding: 0.625rem 0.875rem;
+    font-size: var(--text-sm);
+    color: var(--color-core-text);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+
+    &::placeholder {
+        color: var(--color-zinc-400);
+    }
+
+    &:focus {
+        border-color: var(--color-core-primary);
+        box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-core-primary) 18%, transparent);
+        background: var(--surface-strong);
+    }
+
+    &:where(.dark, .dark *) {
+        background: rgb(255 255 255 / 0.03);
+    }
+
+    &:where(.dark, .dark *):focus {
+        background: rgb(255 255 255 / 0.05);
+    }
+}
+
+@utility field-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--color-zinc-500);
+}
+
+/* ---------- Buttons ---------- */
+
+@utility btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-xl);
+    padding: 0.55rem 1rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+
+    &:active {
+        transform: scale(0.97);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+@utility btn-primary {
+    color: white;
+    background-image: linear-gradient(135deg, var(--color-core-primary), var(--color-core-secondary));
+    box-shadow: 0 8px 24px -10px color-mix(in oklab, var(--color-core-primary) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.25);
+
+    &:hover {
+        box-shadow: 0 12px 30px -10px color-mix(in oklab, var(--color-core-primary) 85%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.25);
+    }
+
+    &:where(.dark, .dark *) {
+        color: #04111D;
+    }
+}
+
+@utility btn-ghost {
+    color: var(--color-zinc-600);
+    background: color-mix(in oklab, var(--color-zinc-200) 55%, transparent);
+
+    &:hover {
+        background: color-mix(in oklab, var(--color-zinc-200) 90%, transparent);
+        color: var(--color-core-text);
+    }
+
+    &:where(.dark, .dark *) {
+        color: var(--color-zinc-300);
+        background: rgb(255 255 255 / 0.05);
+    }
+
+    &:where(.dark, .dark *):hover {
+        background: rgb(255 255 255 / 0.09);
+        color: white;
+    }
+}
+
+@utility btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-xl);
+    color: var(--color-zinc-500);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    &:hover {
+        background: color-mix(in oklab, var(--color-zinc-200) 70%, transparent);
+        color: var(--color-core-text);
+    }
+
+    &:where(.dark, .dark *):hover {
+        background: rgb(255 255 255 / 0.07);
+    }
+}
+
+/* ---------- Typography ---------- */
+
+@utility page-title {
+    font-size: var(--text-2xl);
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--color-core-text);
+}
+
+@utility text-gradient {
+    background-image: linear-gradient(120deg, var(--color-core-primary), var(--color-core-secondary) 60%, var(--color-brand-violet));
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+@utility pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+    padding-top: env(safe-area-inset-top);
+}
+
+/* ---------- Ambient background ---------- */
+
+.aurora {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.aurora::before,
+.aurora::after {
+    content: "";
+    position: absolute;
+    width: 60vmax;
+    height: 60vmax;
+    border-radius: 9999px;
+    filter: blur(90px);
+    opacity: 0.32;
+    animation: var(--animate-aurora);
+}
+
+.aurora::before {
+    top: -25vmax;
+    left: -15vmax;
+    background: radial-gradient(circle, var(--color-brand-blue-neon), transparent 65%);
+}
+
+.aurora::after {
+    bottom: -30vmax;
+    right: -20vmax;
+    background: radial-gradient(circle, var(--color-brand-teal-neon), transparent 65%);
+    animation-delay: -11s;
+}
+
+.dark .aurora::before,
+.dark .aurora::after {
+    opacity: 0.14;
+}
+
+.grid-pattern {
+    background-image:
+        linear-gradient(to right, color-mix(in oklab, var(--color-zinc-400) 9%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in oklab, var(--color-zinc-400) 9%, transparent) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at top, black 20%, transparent 70%);
 }

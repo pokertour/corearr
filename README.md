@@ -8,7 +8,7 @@
   *A unified, modern, and high-performance dashboard for your "Arr" ecosystem.*
   
   [![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-  [![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
+  [![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
   [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
   [![Livewire](https://img.shields.io/badge/Livewire-v4-FB70A9?style=for-the-badge&logo=livewire&logoColor=white)](https://livewire.laravel.com)
   [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
@@ -44,6 +44,42 @@ Gone are the days of switching between multiple tabs. CoreArr brings everything 
 ### 🔍 Indexer Integration
 - **Prowlarr Support**: Manage your indexers and test connectivity directly within CoreArr.
 - **Interactive Search**: Search for releases and trigger downloads instantly.
+
+### 🔔 Push Notifications & Activity Feed
+- **Installable PWA**: Add CoreArr to your phone's home screen or your desktop dock (offline page included).
+- **Web Push**: Get notified when a download finishes, a release is grabbed or imported, a disk is almost full, an indexer goes down or a health check fails — even when the app is closed.
+- **Per-category preferences**: Choose what you want to receive from *Profile & Security → Push notifications*.
+- **Real-time webhooks**: Add a *Webhook* connection in Sonarr/Radarr (*Settings → Connect*) with the URL shown in *Settings → Real-time notifications*.
+- **Activity page & notification center**: Every event is kept for 30 days and can be filtered by category.
+
+### ▶️ Playback Statistics (Emby / Jellyfin)
+- **Now playing**: live streams with user, device, progress, pause state and direct play / transcode.
+- **History built automatically**: active sessions are sampled every minute (no plugin required); past plays can be imported from the *Playback Reporting* plugin.
+- **Insights** over 7 / 30 / 90 / 365 days: plays and watch time, plays per day, viewing hours, top viewers, most watched titles, apps & devices, direct play vs transcode, movies vs episodes, recent plays.
+- History retention is configurable with `COREARR_PLAYBACK_RETENTION_DAYS` (default 365).
+
+### 🍿 Requests (Jellyseerr)
+- **Discover**: trending, popular and upcoming movies & series, plus full-text search, with availability badges.
+- **Request in one tap**: movies, or series with season selection (already available seasons are greyed out).
+- **Moderate**: approve, decline, retry failed requests or delete them, with a pending counter.
+- **Notifications**: add a *Webhook* agent in Jellyseerr (*Settings → Notifications*) with the URL from *Settings → Real-time notifications* to be alerted about new, approved, declined, failed and available requests.
+
+### ⚡ Actions Center
+- **One-click maintenance** through each tool's API: refresh & rescan libraries (Sonarr, Radarr, Jellyfin/Emby), RSS sync, search missing items or quality upgrades, Prowlarr → apps sync, Jellyseerr availability/download sync, backups and health checks.
+- **qBittorrent controls**: pause/resume everything, toggle alternative speed limits.
+- **Live task queue** of Sonarr/Radarr/Prowlarr commands and a status board (version, reachability, health warnings).
+- **Per-media actions**: "Search now" and "Refresh & rescan" right from the media details panel.
+- Every action is also available from the command palette.
+
+### ⌨️ Productivity
+- **Command palette**: Press `Ctrl/⌘ + K` to jump to any page, toggle the theme or search your library.
+- **Light / dark / system theme** and a fully responsive layout with a mobile tab bar.
+
+### 🛡️ Security
+- Registration is disabled: accounts are created by the first-run seeder only.
+- API keys and passwords are encrypted at rest and never sent back to the browser.
+- The artwork proxy only serves Sonarr/Radarr `MediaCover` images.
+- Two-factor authentication (TOTP) with password confirmation, login throttling per account and IP, strict security headers.
 
 ---
 
@@ -98,6 +134,8 @@ docker compose up -d
 ```
 
 Get the default user in the docker log
+
+> 🔔 **Push notifications require HTTPS** (browsers only allow them on secure origins). Put CoreArr behind your usual reverse proxy (Traefik, Caddy, Nginx Proxy Manager…). On iOS/iPadOS, add CoreArr to the home screen first, then enable notifications from the profile page.
 
 #### 3. Image Registry (GHCR)
 A pre-built, optimized image is available on the **GitHub Container Registry**:

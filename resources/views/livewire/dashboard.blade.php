@@ -495,7 +495,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
 <div class="space-y-8">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            <h2 class="page-title">
                 {{ __('messages.dashboard_title') }}</h2>
             <p class="text-sm text-zinc-500">{{ __('messages.dashboard_subtitle') }}</p>
         </div>
@@ -503,13 +503,14 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
         <div class="w-full md:w-auto">
             <div class="flex flex-wrap items-center gap-2 md:justify-end">
                 <button type="button" wire:click="$toggle('showCustomizePanel')"
-                    class="cursor-pointer px-3 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition">
+                    class="btn btn-ghost py-2 text-xs">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                     {{ __('messages.customize_dashboard') }}
                 </button>
                 @foreach (['radarr', 'sonarr', 'prowlarr'] as $s)
                     @if (isset($arrStats[$s]) && $this->isServiceConfigured($s))
                         <div
-                            class="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800/50 rounded-xl border border-zinc-200 dark:border-zinc-700">
+                            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--surface-border)] bg-[var(--surface)]">
                             <div
                                 class="w-1.5 h-1.5 rounded-full {{ ($arrStats[$s]['health'] ?? 'OK') === 'OK' ? 'bg-green-500' : 'bg-yellow-500' }}">
                             </div>
@@ -541,7 +542,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
     @endif
 
     @if ($showCustomizePanel)
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm space-y-4">
+        <div class="card p-4 shadow-sm space-y-4">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ __('messages.dashboard_widgets') }}</p>
                 <button type="button" wire:click="resetDashboardPreferences"
@@ -579,7 +580,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
         </div>
     @endif
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 max-xl:[&>*]:col-span-2 max-xl:[&>.stat-tile]:col-span-1">
         @foreach ($this->getOrderedWidgets() as $widgetKey)
             @if ($this->isWidgetVisible($widgetKey) && $this->isWidgetAvailable($widgetKey))
                 @if (($statCard = $this->statCardPayload($widgetKey)))
@@ -666,7 +667,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
                 <p class="text-zinc-500 font-medium mb-4 text-center px-6">{{ __('messages.no_services_configured') }}
                 </p>
                 <a href="/settings" wire:navigate
-                    class="px-6 py-2.5 bg-core-primary text-white font-bold rounded-xl shadow-lg shadow-core-primary/20 hover:bg-core-primary/90 transition">
+                    class="btn btn-primary px-6">
                     {{ __('messages.go_to_settings') }}
                 </a>
             </div>
@@ -676,7 +677,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
                 <p class="text-zinc-500 font-medium mb-4 text-center px-6">{{ __('messages.no_dashboard_widgets_selected') }}
                 </p>
                 <button type="button" wire:click="resetDashboardPreferences"
-                    class="px-6 py-2.5 bg-core-primary text-white font-bold rounded-xl shadow-lg shadow-core-primary/20 hover:bg-core-primary/90 transition cursor-pointer">
+                    class="btn btn-primary px-6 cursor-pointer">
                     {{ __('messages.reset_dashboard_layout') }}
                 </button>
             </div>

@@ -4,67 +4,90 @@ namespace App\Http\Controllers;
 
 use App\Models\ServiceSetting;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
+/**
+ * Streams artwork from Sonarr / Radarr so their API key never reaches the browser.
+ *
+ * Only the MediaCover endpoint is reachable: the proxy must not become a way to
+ * call arbitrary *arr API routes with the stored (admin) API key.
+ */
 class MediaProxyController extends Controller
 {
-    /**
-     * Proxy image requests to Arr services (authenticated via X-Api-Key header).
-     */
-    public function __invoke(string $service, string $path, Request $request)
+    public const SERVICES = ['radarr', 'sonarr'];
+
+    private const ALLOWED_QUERY_PARAMETERS = ['lastWrite', 'width', 'height'];
+
+    private const ALLOWED_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+
+    public function __invoke(Request $request, string $service, string $path): Response
     {
+        if (! auth()->check() && ! $request->hasValidSignature()) {
+            abort(403);
+        }
+
+        $coverPath = $this->normalizeCoverPath($path);
+
+        if ($coverPath === null) {
+            abort(404);
+        }
+
         $settings = ServiceSetting::where('service_name', $service)->where('is_active', true)->first();
 
-        if (! $settings || ! $settings->base_url) {
-            Log::warning("Proxy: Service '$service' non trouvé ou inactif.");
-            abort(404, "Service $service non trouvé.");
+        if (! $settings?->base_url) {
+            abort(404);
         }
 
-        // 1. Ensure /api/v3 prefix for Arr services (Radarr, Sonarr, Prowlarr)
-        $cleanPath = ltrim($path, '/');
-        if (! str_starts_with($cleanPath, 'api/v3/') && in_array($service, ['radarr', 'sonarr', 'prowlarr'])) {
-            $cleanPath = 'api/v3/'.$cleanPath;
-        }
-
-        // 2. Security: Dual-check for Auth or Valid Signature
-        if (! auth()->check() && ! $request->hasValidSignature()) {
-            abort(403, 'Accès non autorisé ou lien expiré.');
-        }
-
-        // 3. Build Target URL (API key is only sent via the X-Api-Key header, never in the URL)
-        $targetUrl = rtrim($settings->base_url, '/').'/'.$cleanPath;
-
-        // 4. Forward any extra query parameters (except apikey)
-        foreach ($request->query() as $key => $val) {
-            if ($key !== 'apikey') {
-                $targetUrl .= (str_contains($targetUrl, '?') ? '&' : '?')."$key=".urlencode($val);
-            }
-        }
+        $query = collect($request->query())
+            ->only(self::ALLOWED_QUERY_PARAMETERS)
+            ->filter(fn ($value) => is_scalar($value))
+            ->all();
 
         try {
-            $response = Http::withHeaders([
-                'X-Api-Key' => $settings->api_key,
-            ])->withOptions([
-                'verify' => false,
-                'allow_redirects' => true,
-            ])->timeout(15)->get($targetUrl);
-
-            if ($response->successful()) {
-                $data = $response->body();
-                $type = $response->header('Content-Type') ?: 'image/jpeg';
-
-                return response($data)
-                    ->header('Content-Type', $type)
-                    ->header('Cache-Control', 'public, max-age=86400');
-            }
-
-            Log::error("Proxy failure ($service): HTTP {$response->status()} @ $targetUrl");
-            abort($response->status(), "Erreur de proxy vers $service.");
-
-        } catch (\Exception $e) {
-            Log::error("Proxy exception ($service): ".$e->getMessage());
-            abort(502, "Erreur $service : ".$e->getMessage());
+            $response = Http::withHeaders(['X-Api-Key' => $settings->api_key])
+                ->timeout(15)
+                ->withoutRedirecting()
+                ->get(rtrim($settings->base_url, '/').'/api/v3/'.$coverPath, $query);
+        } catch (Throwable $exception) {
+            Log::warning("Media proxy ($service) unreachable: ".$exception->getMessage());
+            abort(502);
         }
+
+        $contentType = strtolower(trim(explode(';', (string) $response->header('Content-Type'))[0]));
+
+        if (! $response->successful() || ! in_array($contentType, self::ALLOWED_CONTENT_TYPES, true)) {
+            abort($response->status() === 404 ? 404 : 502);
+        }
+
+        return response($response->body(), 200, [
+            'Content-Type' => $contentType,
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'",
+        ]);
+    }
+
+    /**
+     * Accepts "MediaCover/12/poster.jpg" (optionally prefixed by "api/v3/" or a URL base) and rejects anything else.
+     */
+    private function normalizeCoverPath(string $path): ?string
+    {
+        $path = rawurldecode($path);
+
+        // Arr instances served under a URL base return covers as "/<urlBase>/MediaCover/...".
+        if (! preg_match('#(?:^|/)(MediaCover/[A-Za-z0-9_\-/]+\.(?:jpe?g|png|webp|gif|avif))$#i', $path, $matches)) {
+            return null;
+        }
+
+        $path = $matches[1];
+
+        if (str_contains($path, '..') || str_contains($path, '//')) {
+            return null;
+        }
+
+        return $path;
     }
 }

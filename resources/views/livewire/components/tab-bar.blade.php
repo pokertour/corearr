@@ -1,105 +1,76 @@
 <?php
 
+use App\Livewire\Actions\Logout;
 use Livewire\Component;
 
-new class extends Component {};
+new class extends Component {
+    public function logout(Logout $logout)
+    {
+        return $logout();
+    }
+};
 
 ?>
 
 @php
-    $mainItems = [
-        [
-            'route' => 'dashboard',
-            'href' => '/dashboard',
-            'label' => __('messages.dashboard'),
-            'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
-        ],
-        [
-            'route' => 'torrents',
-            'href' => '/torrents',
-            'label' => __('messages.torrents'),
-            'icon' => 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4',
-        ],
-        [
-            'route' => 'media',
-            'href' => '/media',
-            'label' => __('messages.media'),
-            'icon' => 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10',
-        ]
-    ];
+    use App\Support\Navigation;
 
-    $secondaryItems = [
-        ['route' => 'cleanup', 'href' => '/cleanup', 'label' => __('messages.cleanup'), 'icon' => 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'],
-        ['route' => 'prowlarr', 'href' => '/prowlarr', 'label' => __('messages.indexers'), 'icon' => 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'],
-        ['route' => 'settings', 'href' => '/settings', 'label' => __('messages.settings'), 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'],
-        ['route' => 'profile', 'href' => '/profile', 'label' => __('messages.profile'), 'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
-    ];
-
-    $isSecondaryActive = collect($secondaryItems)->contains(fn($item) => request()->routeIs($item['route']));
+    $mainItems = array_map(fn ($route) => Navigation::find($route), ['dashboard', 'media', 'requests', 'torrents']);
+    $mainRoutes = array_column($mainItems, 'route');
+    $secondaryItems = array_values(array_filter(Navigation::flat(), fn ($item) => ! in_array($item['route'], $mainRoutes, true)));
+    $isSecondaryActive = collect($secondaryItems)->contains(fn ($item) => request()->routeIs($item['route']));
 @endphp
 
-<nav x-data="{ menuOpen: false }"
-    class="lg:hidden fixed bottom-0 inset-x-0 backdrop-blur-xl border-t z-50 pb-safe
-            bg-white/90 dark:bg-zinc-950/90 border-zinc-200 dark:border-zinc-800/80">
-    
-    <!-- Secondary Menu Popup -->
-    <div x-show="menuOpen" 
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0 translate-y-4"
-         x-transition:enter-end="opacity-100 translate-y-0"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100 translate-y-0"
-         x-transition:leave-end="opacity-0 translate-y-4"
-         @click.away="menuOpen = false"
-         class="absolute bottom-20 right-4 w-48 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl overflow-hidden py-2" style="display: none;">
-        
-        @foreach($secondaryItems as $item)
-            @php $active = request()->routeIs($item['route']); @endphp
-            <a href="{{ $item['href'] }}" wire:navigate @click="menuOpen = false"
-               class="flex items-center gap-3 px-4 py-3 {{ $active ? 'bg-core-primary/10 text-core-primary' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800' }} transition">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="{{ $active ? '2.5' : '2' }}" d="{{ $item['icon'] }}" />
-                </svg>
-                <span class="text-sm font-semibold">{{ $item['label'] }}</span>
-            </a>
-        @endforeach
+<nav x-data="{ menuOpen: false }" @keydown.escape.window="menuOpen = false" class="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pb-safe">
+    {{-- More sheet --}}
+    <div x-show="menuOpen" x-cloak class="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm" @click="menuOpen = false"
+         x-transition:enter="transition-opacity duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+         x-transition:leave="transition-opacity duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"></div>
+
+    <div x-show="menuOpen" x-cloak
+         x-transition:enter="transition ease-out duration-250" x-transition:enter-start="opacity-0 translate-y-6" x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 translate-y-6"
+         class="relative card-solid mb-3 p-2 shadow-2xl">
+        <div class="mx-auto mt-1 mb-2 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700"></div>
+        <div class="grid grid-cols-3 gap-1">
+            @foreach ($secondaryItems as $item)
+                @php $active = request()->routeIs($item['route']); @endphp
+                <a href="{{ route($item['route']) }}" wire:navigate @click="menuOpen = false"
+                   @class(['flex flex-col items-center gap-1.5 rounded-xl py-3.5 text-[11px] font-semibold transition', 'bg-core-primary/10 text-core-primary' => $active, 'text-zinc-600 dark:text-zinc-300 active:bg-zinc-500/10' => ! $active])>
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $item['icon'] }}"/></svg>
+                    {{ __($item['label']) }}
+                </a>
+            @endforeach
+            <button type="button" x-data="installPrompt" x-show="available" x-cloak @click="install(); menuOpen = false" class="flex flex-col items-center gap-1.5 rounded-xl py-3.5 text-[11px] font-semibold text-core-primary active:bg-core-primary/10 cursor-pointer">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                {{ __('messages.install_app') }}
+            </button>
+            <button type="button" wire:click="logout" class="flex flex-col items-center gap-1.5 rounded-xl py-3.5 text-[11px] font-semibold text-red-500 active:bg-red-500/10 cursor-pointer">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                {{ __('messages.logout') }}
+            </button>
+        </div>
     </div>
 
-    <!-- Main Tabbar -->
-    <div class="flex items-center justify-around h-16 px-2">
+    {{-- Floating tab bar --}}
+    <div class="relative mb-3 card-solid !rounded-[1.4rem] shadow-2xl shadow-zinc-950/20 grid grid-cols-5 h-16 px-1">
         @foreach ($mainItems as $item)
             @php $active = request()->routeIs($item['route']); @endphp
-            <a href="{{ $item['href'] }}" wire:navigate
-                class="flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors relative
-                      {{ $active ? 'text-core-primary' : 'text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300' }}">
+            <a href="{{ route($item['route']) }}" wire:navigate.hover
+               @class(['relative flex flex-col items-center justify-center gap-1 transition-colors', 'text-core-primary' => $active, 'text-zinc-400' => ! $active])>
                 @if ($active)
-                    <span class="absolute top-0 w-8 h-0.5 bg-core-primary rounded-full"></span>
+                    <span class="absolute inset-x-2 inset-y-1.5 rounded-2xl bg-core-primary/10"></span>
                 @endif
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="{{ $active ? '2.5' : '2' }}"
-                        d="{{ $item['icon'] }}" />
-                </svg>
-                <span class="text-[9px] font-{{ $active ? 'bold' : 'medium' }}">{{ $item['label'] }}</span>
+                <svg class="relative w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="{{ $active ? '2.2' : '1.8' }}" d="{{ $item['icon'] }}"/></svg>
+                <span class="relative text-[10px] font-semibold truncate max-w-full px-1">{{ __($item['route'] === 'media' ? 'messages.nav_short_media' : $item['label']) }}</span>
             </a>
         @endforeach
 
-        <!-- More Button -->
-        <button @click="menuOpen = !menuOpen"
-                class="flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors relative
-                      {{ $isSecondaryActive ? 'text-core-primary' : 'text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300' }}">
-            @if ($isSecondaryActive)
-                <span class="absolute top-0 w-8 h-0.5 bg-core-primary rounded-full"></span>
-            @endif
-            <svg class="w-6 h-6 transition-transform duration-200" :class="menuOpen ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="{{ $isSecondaryActive ? '2.5' : '2' }}" d="M5 12h.01M12 12h.01M19 12h.01" />
-            </svg>
-            <span class="text-[9px] font-{{ $isSecondaryActive ? 'bold' : 'medium' }}">{{ __('messages.more') }}</span>
+        <button type="button" @click="menuOpen = !menuOpen"
+                @class(['relative flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer', 'text-core-primary' => $isSecondaryActive, 'text-zinc-400' => ! $isSecondaryActive])
+                :class="menuOpen && '!text-core-primary'">
+            <svg class="relative w-6 h-6 transition-transform duration-200" :class="menuOpen && 'rotate-90'" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span class="relative text-[10px] font-semibold">{{ __('messages.more') }}</span>
         </button>
     </div>
 </nav>
-
-<style>
-    .pb-safe {
-        padding-bottom: env(safe-area-inset-bottom);
-    }
-</style>

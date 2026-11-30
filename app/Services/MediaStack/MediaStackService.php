@@ -189,6 +189,62 @@ class MediaStackService
     }
 
     /**
+     * Raw text body of a qBittorrent GET endpoint (e.g. app version), or null when unreachable.
+     */
+    public function qbitGetBody(string $endpoint): ?string
+    {
+        $settings = ServiceSetting::where('service_name', 'qbittorrent')->where('is_active', true)->first();
+
+        if (! $settings?->base_url) {
+            return null;
+        }
+
+        try {
+            $response = $this->qbitGet($settings, $endpoint);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $response && $response->successful() ? trim($response->body()) : null;
+    }
+
+    /**
+     * POST to a qBittorrent endpoint with the cached session, re-authenticating once on 403.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function qbitPost(string $endpoint, array $payload = []): bool
+    {
+        $settings = ServiceSetting::where('service_name', 'qbittorrent')->where('is_active', true)->first();
+
+        if (! $settings?->base_url) {
+            return false;
+        }
+
+        $url = rtrim($settings->base_url, '/');
+        $send = fn (string $cookie) => Http::withHeaders(['Cookie' => $cookie, 'Referer' => $url, 'Origin' => $url])
+            ->asForm()
+            ->post($url.$endpoint, $payload);
+
+        $cookie = $this->getQbitSessionCookie($settings);
+        if (! $cookie) {
+            return false;
+        }
+
+        $response = $send($cookie);
+
+        if ($response->status() === 403) {
+            $cookie = $this->getQbitSessionCookie($settings, forceRefresh: true);
+            if (! $cookie) {
+                return false;
+            }
+            $response = $send($cookie);
+        }
+
+        return $response->successful();
+    }
+
+    /**
      * Get real-time data for qBittorrent
      */
     public function getQbitData(): array

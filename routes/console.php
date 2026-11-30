@@ -1,7 +1,10 @@
 <?php
 
+use App\Jobs\MonitorMediaStack;
+use App\Jobs\RecordPlaybackActivity;
 use App\Jobs\RecordQbittorrentSpeedSample;
 use Illuminate\Foundation\Inspiring;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -18,3 +21,23 @@ Schedule::call(static function (): void {
     ->name('record-qbittorrent-speed-sample')
     ->cron($qbitSampleCron)
     ->withoutOverlapping(15);
+
+Schedule::call(static function (): void {
+    dispatch_sync(new MonitorMediaStack);
+})
+    ->name('monitor-media-stack')
+    ->everyTwoMinutes()
+    ->withoutOverlapping(10);
+
+Schedule::call(static function (): void {
+    DatabaseNotification::query()->where('created_at', '<', now()->subDays(30))->delete();
+})
+    ->name('prune-old-notifications')
+    ->daily();
+
+Schedule::call(static function (): void {
+    dispatch_sync(new RecordPlaybackActivity);
+})
+    ->name('record-playback-activity')
+    ->everyMinute()
+    ->withoutOverlapping(5);

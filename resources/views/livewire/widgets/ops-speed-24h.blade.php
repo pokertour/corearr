@@ -23,7 +23,7 @@ new class extends Component {
 
 ?>
 
-<div class="xl:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+<div class="xl:col-span-2 card p-5 shadow-sm">
     <div class="flex items-center justify-between mb-4">
         <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ __('messages.ops_speed_24h_title') }}</h4>
         <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{{ __('messages.ops_period_24h') }}</span>

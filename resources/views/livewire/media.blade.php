@@ -46,6 +46,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
 
     public bool $sonarrConfigured = false;
 
+    #[Url(as: 'search', except: '')]
     public string $searchQuery = '';
 
     public array $searchResults = [];
@@ -333,7 +334,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
             return '';
         }
 
-        return new MediaStackService()->getPosterUrl($service, $posterPath);
+        return (new MediaStackService)->getPosterUrl($service, $posterPath);
     }
 };
 
@@ -342,7 +343,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
 <div class="space-y-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            <h2 class="page-title">
                 {{ __('messages.media_management') }}</h2>
             <div class="flex items-center gap-4 mt-1">
                 <button wire:click="$set('activeTab', 'movies')"
@@ -365,7 +366,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
 
                 @if (!empty($searchResults))
                     <div
-                        class="absolute right-0 top-full mt-2 w-[400px] bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl z-30 p-2 space-y-1 overflow-hidden">
+                        class="absolute right-0 top-full mt-2 w-[400px] card shadow-2xl z-30 p-2 space-y-1 overflow-hidden">
                         @foreach ($searchResults as $result)
                             <div
                                 class="flex items-center gap-3 p-2 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-xl transition cursor-pointer">
@@ -506,7 +507,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
                 {{ __('messages.not_configured_subtitle', ['service' => ucfirst($serviceName), 'type' => $activeTab === 'movies' ? __('messages.films') : __('messages.series')]) }}
             </p>
             <a href="/settings" wire:navigate
-                class="px-6 py-2.5 bg-core-primary text-white font-bold rounded-xl shadow-lg shadow-core-primary/20 hover:bg-core-primary/90 transition">
+                class="btn btn-primary px-6">
                 {{ __('messages.go_to_settings') }}
             </a>
         </div>
@@ -544,7 +545,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
             </div>
         @else
             <div
-                class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden">
+                class="card shadow-sm overflow-hidden">
                 <table class="w-full text-left">
                     <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
                         @foreach ($list as $item)

@@ -48,14 +48,14 @@ new #[Lazy] class extends Component {
     public function placeholder()
     {
         return <<<'HTML'
-        <div class="h-72 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl animate-pulse"></div>
+        <div class="h-72 card animate-pulse"></div>
         HTML;
     }
 };
 
 ?>
 
-<div wire:init="loadData" class="xl:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+<div wire:init="loadData" class="xl:col-span-2 card p-5 shadow-sm">
     <div class="mb-4">
         <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ __('messages.dashboard_arr_monitored_title') }}</h4>
         <p class="text-[11px] text-zinc-500 mt-0.5">{{ __('messages.dashboard_arr_monitored_subtitle') }}</p>
