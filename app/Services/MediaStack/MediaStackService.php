@@ -700,9 +700,9 @@ class MediaStackService
      */
     public function updateMedia(string $service, array $data): array
     {
-        $endpoint = $service === 'radarr' ? 'movie' : 'series';
+        // Sonarr / Radarr v3 expect PUT /series/{id} and PUT /movie/{id} with the full object.
+        $endpoint = ($service === 'radarr' ? 'movie' : 'series').'/'.(int) ($data['id'] ?? 0);
 
-        // Sonarr V3 PUT /series endpoint expects an object, Radarr V3 PUT /movie too.
         return $this->request($service, 'PUT', $endpoint, $data);
     }
 
