@@ -8,6 +8,8 @@ namespace App\Support;
 class ServiceMeta
 {
     /**
+     * Logos live in public/assets/services (from homarr-labs/dashboard-icons, trademarks of their owners).
+     *
      * @var array<string, array{label: string, color: string, letter: string}>
      */
     private const SERVICES = [
@@ -22,10 +24,17 @@ class ServiceMeta
     ];
 
     /**
-     * @return array{label: string, color: string, letter: string}
+     * @return array{label: string, color: string, letter: string, logo: string|null}
      */
     public static function get(string $service): array
     {
-        return self::SERVICES[$service] ?? ['label' => ucfirst($service), 'color' => 'from-zinc-500 to-zinc-700', 'letter' => strtoupper(substr($service, 0, 1))];
+        $meta = self::SERVICES[$service] ?? ['label' => ucfirst($service), 'color' => 'from-zinc-500 to-zinc-700', 'letter' => strtoupper(substr($service, 0, 1))];
+
+        return $meta + ['logo' => self::logo($service)];
+    }
+
+    public static function logo(string $service): ?string
+    {
+        return is_file(public_path("assets/services/{$service}.svg")) ? "/assets/services/{$service}.svg" : null;
     }
 }

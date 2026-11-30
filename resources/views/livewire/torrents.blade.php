@@ -256,7 +256,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
 };
 
 ?>
-<div class="space-y-6">
+<div class="space-y-6" @if ($isConfigured) wire:poll.5s.visible="refreshTorrents" @endif>
     @if(!$isConfigured)
         <div class="flex flex-col items-center justify-center py-20 bg-white dark:bg-zinc-900 border border-dashed border-zinc-200 dark:border-zinc-800 rounded-3xl text-center">
             <div class="w-16 h-16 bg-blue-500/10 flex items-center justify-center text-blue-500 rounded-2xl mb-4">

@@ -205,7 +205,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.settings')] class exte
                     @endphp
                     <div class="card p-5 sm:p-6" wire:key="service-{{ $key }}">
                         <div class="flex items-center gap-3 mb-5">
-                            <div class="w-11 h-11 rounded-2xl bg-linear-to-br {{ $service['color'] }} text-white font-black text-sm flex items-center justify-center shadow-lg shrink-0">{{ $service['letter'] }}</div>
+                            <x-service-logo :service="$key" />
                             <div class="flex-1 min-w-0">
                                 <h4 class="font-bold">{{ $service['label'] }}</h4>
                                 @if ($configured)
@@ -218,7 +218,8 @@ new #[Layout('components.layouts.app')] #[Title('messages.settings')] class exte
                                 <div class="flex p-1 rounded-xl bg-zinc-500/10">
                                     @foreach (['emby' => 'Emby', 'jellyfin' => 'Jellyfin'] as $serverKey => $serverLabel)
                                         <button type="button" wire:click="$set('media_server_type', '{{ $serverKey }}')"
-                                                @class(['px-3 py-1 text-xs font-semibold rounded-lg transition cursor-pointer', 'bg-[var(--surface-strong)] shadow text-core-text' => $media_server_type === $serverKey, 'text-zinc-500' => $media_server_type !== $serverKey])>{{ $serverLabel }}</button>
+                                                @class(['flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition cursor-pointer', 'bg-[var(--surface-strong)] shadow text-core-text' => $media_server_type === $serverKey, 'text-zinc-500' => $media_server_type !== $serverKey])>
+                                                    <img src="/assets/services/{{ $serverKey }}.svg" alt="" class="w-3.5 h-3.5">{{ $serverLabel }}</button>
                                     @endforeach
                                 </div>
                             @endif
