@@ -48,4 +48,15 @@ return [
     |
     */
     'playback_retention_days' => max(7, (int) env('COREARR_PLAYBACK_RETENTION_DAYS', 365)),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Release-day notifications
+    |--------------------------------------------------------------------------
+    |
+    | Time (HH:MM, app timezone) of the daily push listing requested titles
+    | released today.
+    |
+    */
+    'release_notification_time' => preg_match('/^\d{2}:\d{2}$/', (string) env('COREARR_RELEASE_NOTIFICATION_TIME', '09:00')) ? env('COREARR_RELEASE_NOTIFICATION_TIME', '09:00') : '09:00',
 ];

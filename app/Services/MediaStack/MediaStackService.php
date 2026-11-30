@@ -316,6 +316,41 @@ class MediaStackService
     }
 
     /**
+     * Raw Sonarr (episodes, with series) and Radarr (movies) calendar entries between two dates.
+     *
+     * @return array{sonarr: array<int, array<string, mixed>>, radarr: array<int, array<string, mixed>>}
+     */
+    public function getCalendarBetween(\DateTimeInterface $start, \DateTimeInterface $end): array
+    {
+        $services = ServiceSetting::whereIn('service_name', ['sonarr', 'radarr'])->where('is_active', true)->get()->keyBy('service_name');
+
+        if ($services->isEmpty()) {
+            return ['sonarr' => [], 'radarr' => []];
+        }
+
+        $query = ['start' => $start->format('Y-m-d'), 'end' => $end->format('Y-m-d'), 'unmonitored' => 'true'];
+
+        $responses = Http::pool(fn ($pool) => $services->map(fn (ServiceSetting $setting, string $name) => $pool->as($name)
+            ->timeout(15)
+            ->withHeaders(['X-Api-Key' => $setting->api_key])
+            ->get(rtrim($setting->base_url, '/').'/api/v3/calendar', $name === 'sonarr' ? $query + ['includeSeries' => 'true'] : $query))
+            ->values()
+            ->all());
+
+        $result = ['sonarr' => [], 'radarr' => []];
+
+        foreach (['sonarr', 'radarr'] as $name) {
+            $response = $responses[$name] ?? null;
+
+            if ($response instanceof Response && $response->successful() && is_array($response->json())) {
+                $result[$name] = array_values(array_filter($response->json(), 'is_array'));
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * Get system health and overall stats for Arr services (concurrent requests, short cache)
      */
     public function getArrStats(): array
