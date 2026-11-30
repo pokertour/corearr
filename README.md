@@ -52,6 +52,12 @@ Gone are the days of switching between multiple tabs. CoreArr brings everything 
 - **Real-time webhooks**: Add a *Webhook* connection in Sonarr/Radarr (*Settings → Connect*) with the URL shown in *Settings → Real-time notifications*.
 - **Activity page & notification center**: Every event is kept for 30 days and can be filtered by category.
 
+### ▶️ Playback Statistics (Emby / Jellyfin)
+- **Now playing**: live streams with user, device, progress, pause state and direct play / transcode.
+- **History built automatically**: active sessions are sampled every minute (no plugin required); past plays can be imported from the *Playback Reporting* plugin.
+- **Insights** over 7 / 30 / 90 / 365 days: plays and watch time, plays per day, viewing hours, top viewers, most watched titles, apps & devices, direct play vs transcode, movies vs episodes, recent plays.
+- History retention is configurable with `COREARR_PLAYBACK_RETENTION_DAYS` (default 365).
+
 ### 🍿 Requests (Jellyseerr)
 - **Discover**: trending, popular and upcoming movies & series, plus full-text search, with availability badges.
 - **Request in one tap**: movies, or series with season selection (already available seasons are greyed out).

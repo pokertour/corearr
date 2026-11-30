@@ -144,4 +144,40 @@ class MediaServerService
             'releaseYear' => null,
         ];
     }
+
+    /**
+     * Rows of the Playback Reporting plugin (Emby built-in, Jellyfin plugin) since the given date.
+     * Returns null when the plugin is not installed.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function getPlaybackReportingActivity(\DateTimeInterface $since): ?array
+    {
+        if (! $this->isConfigured()) {
+            return null;
+        }
+
+        $query = 'SELECT DateCreated, UserId, ItemId, ItemType, ItemName, PlaybackMethod, ClientName, DeviceName, PlayDuration '
+            .'FROM PlaybackActivity WHERE DateCreated >= \''.$since->format('Y-m-d H:i:s').'\' ORDER BY DateCreated';
+
+        $response = Http::withHeaders($this->getHeaders())->timeout(30)
+            ->post($this->getUrl('user_usage_stats/submit_custom_query'), [
+                'CustomQueryString' => $query,
+                'ReplaceUserId' => true,
+            ]);
+
+        if (! $response->successful()) {
+            return null;
+        }
+
+        // The plugin really spells it "colums".
+        $columns = $response->json('colums') ?? $response->json('columns') ?? [];
+        $rows = $response->json('results') ?? [];
+
+        return collect($rows)
+            ->filter(fn ($row) => is_array($row) && count($row) === count($columns))
+            ->map(fn (array $row) => array_combine($columns, $row))
+            ->values()
+            ->all();
+    }
 }

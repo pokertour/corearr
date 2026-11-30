@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\MonitorMediaStack;
+use App\Jobs\RecordPlaybackActivity;
 use App\Jobs\RecordQbittorrentSpeedSample;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Notifications\DatabaseNotification;
@@ -33,3 +34,10 @@ Schedule::call(static function (): void {
 })
     ->name('prune-old-notifications')
     ->daily();
+
+Schedule::call(static function (): void {
+    dispatch_sync(new RecordPlaybackActivity);
+})
+    ->name('record-playback-activity')
+    ->everyMinute()
+    ->withoutOverlapping(5);

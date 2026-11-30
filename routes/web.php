@@ -20,6 +20,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/activity', 'activity')->name('activity');
     Route::livewire('/actions', 'actions')->name('actions');
     Route::livewire('/requests', 'requests')->name('requests');
+    Route::livewire('/playback', 'playback')->name('playback');
     Route::livewire('/about', 'about')->name('about');
 
     Route::controller(PushSubscriptionController::class)

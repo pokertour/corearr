@@ -73,6 +73,10 @@
         --surface-strong: #FFFFFF;
         --surface-border: rgb(15 23 42 / 0.08);
         --surface-highlight: rgb(255 255 255 / 0.9);
+        /* Chart series (validated categorical slots, light surface) */
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --series-3: #00b894;
         color-scheme: light;
     }
 
@@ -86,6 +90,9 @@
         --surface-strong: #0F1422;
         --surface-border: rgb(255 255 255 / 0.07);
         --surface-highlight: rgb(255 255 255 / 0.04);
+        --series-1: #338ced;
+        --series-2: #e76624;
+        --series-3: #00a888;
         color-scheme: dark;
     }
 
