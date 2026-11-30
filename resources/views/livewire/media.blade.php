@@ -334,7 +334,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
             return '';
         }
 
-        return new MediaStackService()->getPosterUrl($service, $posterPath);
+        return (new MediaStackService)->getPosterUrl($service, $posterPath);
     }
 };
 

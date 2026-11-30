@@ -503,13 +503,14 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
         <div class="w-full md:w-auto">
             <div class="flex flex-wrap items-center gap-2 md:justify-end">
                 <button type="button" wire:click="$toggle('showCustomizePanel')"
-                    class="cursor-pointer px-3 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition">
+                    class="btn btn-ghost py-2 text-xs">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                     {{ __('messages.customize_dashboard') }}
                 </button>
                 @foreach (['radarr', 'sonarr', 'prowlarr'] as $s)
                     @if (isset($arrStats[$s]) && $this->isServiceConfigured($s))
                         <div
-                            class="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800/50 rounded-xl border border-zinc-200 dark:border-zinc-700">
+                            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--surface-border)] bg-[var(--surface)]">
                             <div
                                 class="w-1.5 h-1.5 rounded-full {{ ($arrStats[$s]['health'] ?? 'OK') === 'OK' ? 'bg-green-500' : 'bg-yellow-500' }}">
                             </div>
@@ -579,7 +580,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
         </div>
     @endif
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 max-xl:[&>*]:col-span-2 max-xl:[&>.stat-tile]:col-span-1">
         @foreach ($this->getOrderedWidgets() as $widgetKey)
             @if ($this->isWidgetVisible($widgetKey) && $this->isWidgetAvailable($widgetKey))
                 @if (($statCard = $this->statCardPayload($widgetKey)))

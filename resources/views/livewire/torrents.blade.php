@@ -535,7 +535,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
                     <!-- Header: Name & Status -->
                     <div class="flex justify-between items-start gap-3">
                         <div class="flex-1">
-                            <h3 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight break-all">
+                            <h3 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight [overflow-wrap:anywhere]">
                                 {{ $torrent['name'] ?? __('messages.unknown') }}
                             </h3>
                             <div class="text-[10px] text-zinc-400 mt-1 uppercase tracking-tighter">

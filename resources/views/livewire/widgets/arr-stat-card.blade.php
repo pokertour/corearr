@@ -22,22 +22,19 @@ new class extends Component {
 
 ?>
 
-<div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 rounded-2xl shadow-sm {{ $hoverBorderClass }} transition duration-300 relative group">
-    <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl {{ $iconBgClass }} flex items-center justify-center {{ $iconTextClass }} group-hover:scale-110 transition-transform">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $iconPath }}" />
-                </svg>
-            </div>
-            <div>
-                <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">{{ $serviceId }}</span>
-                <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $label }}</h4>
-            </div>
-        </div>
-        <div class="flex flex-col items-end">
-            <span class="text-2xl font-black text-zinc-900 dark:text-white">{{ $count }}</span>
-            <span class="text-[9px] font-bold {{ $health === 'OK' ? 'text-green-500' : 'text-yellow-500' }} uppercase tracking-tighter">{{ $health }}</span>
+<div class="stat-tile card card-interactive p-4 sm:p-5 relative overflow-hidden group h-full">
+    <div class="absolute -top-10 -right-10 w-28 h-28 rounded-full {{ $iconBgClass }} blur-2xl opacity-70 group-hover:opacity-100 transition"></div>
+    <div class="relative flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.12em] truncate">{{ $serviceId }}</span>
+        <div class="w-9 h-9 rounded-xl {{ $iconBgClass }} flex items-center justify-center {{ $iconTextClass }} shrink-0 group-hover:scale-110 transition-transform">
+            <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $iconPath }}" /></svg>
         </div>
     </div>
+    <div class="relative mt-3 flex items-baseline gap-2">
+        <p class="text-2xl sm:text-3xl font-black tracking-tight tabular-nums">{{ $count }}</p>
+        <span @class(['inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase', 'bg-emerald-500/10 text-emerald-500' => $health === 'OK', 'bg-amber-500/10 text-amber-500' => $health !== 'OK'])>
+            <span @class(['w-1.5 h-1.5 rounded-full', 'bg-emerald-500' => $health === 'OK', 'bg-amber-500 animate-pulse' => $health !== 'OK'])></span>{{ $health }}
+        </span>
+    </div>
+    <p class="relative text-xs sm:text-sm font-medium text-zinc-500 truncate">{{ $label }}</p>
 </div>
