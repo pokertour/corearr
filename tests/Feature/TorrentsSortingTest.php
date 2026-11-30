@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\ServiceSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -68,4 +70,12 @@ test('torrents component can sort by status eta and tracker', function () {
     $component->set('sortBy', 'tracker')->set('sortDir', 'asc');
     $sortedByTracker = collect($component->get('filteredTorrents')->items())->pluck('name')->all();
     expect($sortedByTracker)->toBe(['Torrent A', 'Torrent B', 'Torrent C']);
+});
+
+test('the torrents page refreshes itself automatically', function () {
+    ServiceSetting::create(['service_name' => 'qbittorrent', 'base_url' => 'http://qbit.local', 'is_active' => true]);
+    Http::fake(['*' => Http::response([])]);
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test('torrents')->assertSeeHtml('wire:poll.5s.visible="refreshTorrents"');
 });

@@ -71,3 +71,10 @@ test('webhook urls stay masked until revealed', function () {
         ->set('showWebhookToken', true)
         ->assertDontSee('/webhooks/sonarr/xxxxxxxx');
 });
+
+test('service cards show the bundled logos', function () {
+    Livewire::test('settings')
+        ->assertSee('/assets/services/sonarr.svg')
+        ->assertSee('/assets/services/qbittorrent.svg')
+        ->assertSee('/assets/services/jellyseerr.svg');
+});

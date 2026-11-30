@@ -109,7 +109,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.actions_center')] clas
                     @php $meta = $this->serviceMeta($service); $issues = count($status['health']); @endphp
                     <div class="card p-4" wire:key="status-{{ $service }}">
                         <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-linear-to-br {{ $meta['color'] }} text-white text-xs font-black flex items-center justify-center shrink-0">{{ $meta['letter'] }}</div>
+                            <x-service-logo :service="$service" size="w-10 h-10" class="!rounded-xl !p-1.5" />
                             <div class="min-w-0">
                                 <p class="text-sm font-bold truncate">{{ $meta['label'] }}</p>
                                 <p class="text-[11px] text-zinc-500 font-mono truncate">{{ $status['version'] ? 'v'.ltrim($status['version'], 'v') : '—' }}</p>
@@ -150,7 +150,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.actions_center')] clas
                         @php $meta = $this->serviceMeta($service); @endphp
                         <div class="card p-4 sm:p-5" wire:key="group-{{ $service }}">
                             <div class="flex items-center gap-3 mb-3">
-                                <div class="w-9 h-9 rounded-xl bg-linear-to-br {{ $meta['color'] }} text-white text-xs font-black flex items-center justify-center">{{ $meta['letter'] }}</div>
+                                <x-service-logo :service="$service === 'mediaserver' ? ($this->services->has('jellyfin') ? 'jellyfin' : 'emby') : $service" size="w-10 h-10" class="!rounded-xl !p-1.5" />
                                 <p class="font-bold flex-1">{{ $meta['label'] }}</p>
                                 @if ($service === 'qbittorrent' && $this->speedLimitEnabled !== null)
                                     <span @class(['px-2 py-0.5 rounded-full text-[10px] font-bold uppercase', 'bg-amber-500/10 text-amber-500' => $this->speedLimitEnabled, 'bg-zinc-500/10 text-zinc-500' => ! $this->speedLimitEnabled])>

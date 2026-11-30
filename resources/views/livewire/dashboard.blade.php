@@ -83,15 +83,10 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
         $this->ensureWidgetOrder();
 
         if ($this->qbitConfigured) {
-            $qbit = $service->getQbitData();
-            $this->stats['dl_speed'] = $qbit['server_state']['dl_info_speed'] ?? 0;
-            $this->stats['up_speed'] = $qbit['server_state']['up_info_speed'] ?? 0;
-            $this->stats['count'] = count($qbit['torrents'] ?? []);
-            $this->stats['total_size'] = collect($qbit['torrents'] ?? [])->sum('size');
+            $qbit = $this->applyQbitData($service);
             $this->speedHistory = QbittorrentSpeedSample::chartSamplesWithinHours(
                 max(1, min(168, (int) config('corearr.qbittorrent_speed_sample_retention_hours', 24)))
             );
-            $this->torrentStateStats = $this->buildTorrentStateStats($qbit['torrents'] ?? []);
 
             if (empty($qbit)) {
                 $downServices[] = 'qBittorrent';
@@ -187,6 +182,35 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
         }
 
         return false;
+    }
+
+    /**
+     * Live qBittorrent figures (speeds, counts, states), polled by the dashboard.
+     *
+     * @return array<string, mixed>
+     */
+    private function applyQbitData(MediaStackService $service): array
+    {
+        $qbit = $service->getQbitData();
+
+        if ($qbit === []) {
+            return [];
+        }
+
+        $this->stats['dl_speed'] = $qbit['server_state']['dl_info_speed'] ?? 0;
+        $this->stats['up_speed'] = $qbit['server_state']['up_info_speed'] ?? 0;
+        $this->stats['count'] = count($qbit['torrents'] ?? []);
+        $this->stats['total_size'] = collect($qbit['torrents'] ?? [])->sum('size');
+        $this->torrentStateStats = $this->buildTorrentStateStats($qbit['torrents'] ?? []);
+
+        return $qbit;
+    }
+
+    public function refreshLiveStats(MediaStackService $service): void
+    {
+        if ($this->qbitConfigured) {
+            $this->applyQbitData($service);
+        }
     }
 
     public function hasUnavailableIndexers(): bool
@@ -492,7 +516,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
 
 ?>
 
-<div class="space-y-8">
+<div class="space-y-8" @if ($qbitConfigured) wire:poll.10s.visible="refreshLiveStats" @endif>
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
             <h2 class="page-title">
@@ -511,6 +535,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
                     @if (isset($arrStats[$s]) && $this->isServiceConfigured($s))
                         <div
                             class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--surface-border)] bg-[var(--surface)]">
+                            <img src="/assets/services/{{ $s }}.svg" alt="" class="w-3.5 h-3.5">
                             <div
                                 class="w-1.5 h-1.5 rounded-full {{ ($arrStats[$s]['health'] ?? 'OK') === 'OK' ? 'bg-green-500' : 'bg-yellow-500' }}">
                             </div>

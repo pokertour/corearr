@@ -61,7 +61,7 @@ new #[Lazy] class extends Component {
 
 ?>
 
-<div wire:init="loadData" class="card p-6 shadow-sm overflow-hidden h-full text-zinc-900 dark:text-zinc-100">
+<div wire:init="loadData" wire:poll.5s.visible="loadData" class="card p-6 shadow-sm overflow-hidden h-full text-zinc-900 dark:text-zinc-100">
     <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500">

@@ -1,5 +1,6 @@
 <?php
 
+use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
 new class extends Component {
@@ -15,8 +16,10 @@ new class extends Component {
 
     public string $hoverBorderClass = '';
 
+    #[Reactive]
     public int|string $count = 0;
 
+    #[Reactive]
     public string $health = 'OK';
 };
 

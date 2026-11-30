@@ -1,11 +1,13 @@
 <?php
 
+use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
 new class extends Component {
     public bool $qbitConfigured = false;
 
     /** @var array<string, int> */
+    #[Reactive]
     public array $torrentStateStats = [];
 };
 

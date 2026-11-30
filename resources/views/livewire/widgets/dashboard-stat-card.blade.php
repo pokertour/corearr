@@ -1,5 +1,6 @@
 <?php
 
+use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
 new class extends Component {
@@ -7,6 +8,7 @@ new class extends Component {
 
     public string $label = '';
 
+    #[Reactive]
     public mixed $valueDisplay = null;
 
     public string $iconPath = '';

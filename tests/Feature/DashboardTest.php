@@ -98,3 +98,23 @@ test('dashboard shows an alert when an indexer is unavailable', function () {
         ->assertSee('Indexer Failing')
         ->assertDontSee('Indexer OK');
 });
+
+test('dashboard live stats refresh updates qbittorrent figures', function () {
+    $this->actingAs(User::factory()->create());
+    ServiceSetting::create(['service_name' => 'qbittorrent', 'base_url' => 'http://qbit.local', 'is_active' => true]);
+
+    $this->mock(MediaStackService::class, function ($mock): void {
+        $mock->shouldReceive('getArrStats')->andReturn([]);
+        $mock->shouldReceive('getQbitData')->andReturn(
+            ['server_state' => ['dl_info_speed' => 1000], 'torrents' => ['a' => ['size' => 10, 'state' => 'downloading']]],
+            ['server_state' => ['dl_info_speed' => 5000], 'torrents' => ['a' => ['size' => 10, 'state' => 'downloading'], 'b' => ['size' => 20, 'state' => 'uploading']]],
+        );
+    });
+
+    Livewire::test('dashboard')
+        ->assertSet('stats.dl_speed', 1000)
+        ->assertSeeHtml('wire:poll.10s.visible="refreshLiveStats"')
+        ->call('refreshLiveStats')
+        ->assertSet('stats.dl_speed', 5000)
+        ->assertSet('stats.count', 2);
+});

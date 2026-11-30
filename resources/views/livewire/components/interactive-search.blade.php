@@ -226,7 +226,7 @@ new class extends Component
 
 ?>
 
-<div x-data="{ open: @entangle('isOpen') }" 
+<div x-data="{ open: @entangle('isOpen') }" :data-interactive-search-open="open" 
      x-show="open" 
      class="fixed inset-0 z-100 overflow-hidden" 
      x-cloak>
