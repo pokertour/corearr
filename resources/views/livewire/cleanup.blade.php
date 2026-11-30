@@ -362,8 +362,8 @@ new #[Layout('components.layouts.app')] #[Title('messages.cleanup')] class exten
         return <<<'HTML'
         <div class="space-y-6 animate-pulse">
             <div class="h-8 bg-zinc-200 dark:bg-zinc-800 rounded w-1/4"></div>
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl h-16 shadow-sm"></div>
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden h-96"></div>
+            <div class="card h-16 shadow-sm"></div>
+            <div class="card shadow-sm overflow-hidden h-96"></div>
         </div>
         HTML;
     }
@@ -374,7 +374,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.cleanup')] class exten
 <div wire:init="loadData" @if (collect($requests)->contains('isDeleting', true)) wire:poll.5s="refreshData" @endif class="space-y-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{{ __('messages.cleanup') }}</h2>
+            <h2 class="page-title">{{ __('messages.cleanup') }}</h2>
             <p class="text-sm text-zinc-500">{{ __('messages.cleanup_subtitle') }}</p>
         </div>
     </div>
@@ -525,7 +525,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.cleanup')] class exten
         </div>
 
         <!-- Content List -->
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <div class="card shadow-sm overflow-hidden flex flex-col">
             
             <!-- Mobile Layout -->
             <div class="block md:hidden divide-y divide-zinc-100 dark:divide-zinc-800">

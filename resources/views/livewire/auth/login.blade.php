@@ -1,122 +1,115 @@
 <?php
 
-use Livewire\Component;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use App\Models\User;
+use Livewire\Component;
 
 new class extends Component {
     public string $email = '';
+
     public string $password = '';
+
     public bool $remember = false;
-    protected int $maxAttempts = 5;
+
+    protected int $maxAttemptsPerIp = 5;
+
+    protected int $maxAttemptsPerEmail = 20;
+
     protected int $decaySeconds = 60;
 
     public function login()
     {
         $this->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:1024'],
         ]);
 
-        $throttleKey = $this->throttleKey();
+        $ipKey = $this->throttleKey();
+        $emailKey = 'login-email:'.Str::lower($this->email);
 
-        if (RateLimiter::tooManyAttempts($throttleKey, $this->maxAttempts)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
+        if (RateLimiter::tooManyAttempts($ipKey, $this->maxAttemptsPerIp) || RateLimiter::tooManyAttempts($emailKey, $this->maxAttemptsPerEmail)) {
+            $seconds = max(RateLimiter::availableIn($ipKey), RateLimiter::availableIn($emailKey));
             $this->addError('email', trans('auth.throttle', ['seconds' => $seconds]));
             $this->dispatch('notify', title: __('messages.login_rate_limited_title'), message: trans('auth.throttle', ['seconds' => $seconds]), type: 'error');
 
             return;
         }
 
-        $user = User::where('email', $this->email)->first();
+        $user = User::where('email', Str::lower($this->email))->first();
 
-        if ($user && Hash::check($this->password, $user->password)) {
-            RateLimiter::clear($throttleKey);
+        // Always hash something so response time doesn't reveal whether the account exists.
+        $passwordMatches = Hash::check($this->password, $user?->password ?? '$2y$12$'.str_repeat('a', 53));
 
-            // Check if 2FA is enabled AND confirmed
+        if ($user && $passwordMatches) {
+            RateLimiter::clear($ipKey);
+            RateLimiter::clear($emailKey);
+
             if ($user->two_factor_secret && $user->two_factor_confirmed_at) {
+                session()->regenerate();
                 session()->put('login.id', $user->id);
                 session()->put('login.remember', $this->remember);
 
                 return redirect()->route('two-factor.login');
             }
 
-            // Standard login
             Auth::login($user, $this->remember);
             session()->regenerate();
 
-            return redirect()->intended('/dashboard');
+            return redirect()->intended(route('dashboard'));
         }
 
-        RateLimiter::hit($throttleKey, $this->decaySeconds);
+        RateLimiter::hit($ipKey, $this->decaySeconds);
+        RateLimiter::hit($emailKey, $this->decaySeconds);
+        $this->reset('password');
         $this->addError('email', trans('auth.failed'));
         $this->dispatch('notify', title: __('messages.login_failed_title'), message: __('auth.failed'), type: 'error');
     }
 
     protected function throttleKey(): string
     {
-        return Str::lower($this->email).'|'.request()->ip();
+        return Str::transliterate(Str::lower($this->email).'|'.request()->ip());
     }
 };
 
 ?>
 
-<div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full space-y-8 bg-white dark:bg-zinc-900 p-8 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xl shadow-core-primary/5">
+<x-auth-card :title="__('messages.login_title')" :subtitle="__('messages.login_subtitle')">
+    <form class="space-y-5" wire:submit="login">
         <div>
-            <div class="w-20 h-20 mx-auto flex items-center justify-center">
-                <img src="/assets/logo/logo.svg" alt="CoreArr Logo" class="w-full h-full drop-shadow-md" />
+            <label for="email" class="field-label">{{ __('messages.email') }}</label>
+            <div class="relative">
+                <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"/></svg>
+                <input wire:model="email" id="email" type="email" autocomplete="username" required autofocus class="field py-3 pl-10" placeholder="admin@corearr.local">
             </div>
-            <h2 class="mt-6 text-center text-3xl font-extrabold text-zinc-900 dark:text-white">
-                {{ __('messages.login_title') }}
-            </h2>
-            <p class="mt-2 text-center text-sm text-zinc-500">
-                {{ __('messages.login_subtitle') }}
-            </p>
+            @error('email') <p class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
         </div>
 
-        @if (session('status'))
-            <div class="bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 p-4 rounded-xl text-sm font-medium border border-green-200 dark:border-green-800/50">
-                {{ session('status') }}
-            </div>
-        @endif
-
-        <form class="mt-8 space-y-6" wire:submit="login">
-            <div class="space-y-4">
-                <div>
-                    <label for="email" class="sr-only">{{ __('messages.email') }}</label>
-                    <input wire:model="email" id="email" name="email" type="email" autocomplete="email" required class="appearance-none rounded-xl relative block w-full px-3 py-3 border border-zinc-300 dark:border-zinc-800 placeholder-zinc-500 text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-core-primary focus:border-core-primary focus:z-10 sm:text-sm" placeholder="{{ __('messages.email') }}">
-                    @error('email') <span class="text-xs text-red-500 mt-1 block">{{ $message }}</span> @enderror
-                </div>
-                <div>
-                    <label for="password" class="sr-only">{{ __('messages.password_label') }}</label>
-                    <input wire:model="password" id="password" name="password" type="password" autocomplete="current-password" required class="appearance-none rounded-xl relative block w-full px-3 py-3 border border-zinc-300 dark:border-zinc-800 placeholder-zinc-500 text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-core-primary focus:border-core-primary focus:z-10 sm:text-sm" placeholder="{{ __('messages.password_label') }}">
-                </div>
-            </div>
-
+        <div x-data="{ show: false }">
             <div class="flex items-center justify-between">
-                <div class="flex items-center">
-                    <input id="remember-me" wire:model="remember" name="remember-me" type="checkbox" class="h-4 w-4 text-core-primary focus:ring-core-primary border-zinc-300 dark:border-zinc-800 rounded dark:bg-zinc-900">
-                    <label for="remember-me" class="ml-2 block text-sm text-zinc-900 dark:text-zinc-300">
-                        {{ __('messages.remember_me') }}
-                    </label>
-                </div>
-
-                <div class="text-sm">
-                    <a href="{{ route('password.request') }}" wire:navigate class="font-medium text-core-primary hover:text-core-primary/80 transition">
-                        {{ __('messages.forgot_password') }}
-                    </a>
-                </div>
+                <label for="password" class="field-label">{{ __('messages.password_label') }}</label>
+                <a href="{{ route('password.request') }}" class="text-xs font-semibold text-core-primary hover:underline mb-1.5">{{ __('messages.forgot_password') }}</a>
             </div>
-
-            <div>
-                <button type="submit" class="cursor-pointer group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-xl text-white bg-core-primary hover:bg-core-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-core-primary transition shadow-lg shadow-core-primary/30">
-                    {{ __('messages.login_button') }}
+            <div class="relative">
+                <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <input wire:model="password" id="password" :type="show ? 'text' : 'password'" autocomplete="current-password" required class="field py-3 pl-10 pr-11" placeholder="••••••••••••">
+                <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 px-3.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer" :aria-label="show ? 'Hide' : 'Show'">
+                    <svg x-show="!show" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <svg x-show="show" x-cloak class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M3 3l18 18"/></svg>
                 </button>
             </div>
-        </form>
-    </div>
-</div>
+        </div>
+
+        <label class="flex items-center gap-2.5 text-sm text-zinc-600 dark:text-zinc-300 cursor-pointer select-none">
+            <input wire:model="remember" type="checkbox" class="w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 accent-sky-500">
+            {{ __('messages.remember_me') }}
+        </label>
+
+        <button type="submit" class="btn btn-primary w-full py-3 text-base" wire:loading.attr="disabled" wire:target="login">
+            <svg wire:loading wire:target="login" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+            {{ __('messages.login_button') }}
+        </button>
+    </form>
+</x-auth-card>

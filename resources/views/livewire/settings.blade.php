@@ -1,12 +1,23 @@
 <?php
 
-use Livewire\Component;
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
+use App\Http\Controllers\ArrWebhookController;
 use App\Models\ServiceSetting;
 use App\Services\MediaStack\MediaStackService;
+use Illuminate\Support\Facades\Cache;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Component;
 
 new #[Layout('components.layouts.app')] #[Title('messages.settings')] class extends Component {
+    public const SERVICES = ['sonarr', 'radarr', 'qbittorrent', 'prowlarr', 'jellyseerr', 'emby', 'jellyfin'];
+
+    /**
+     * Secrets (API keys / passwords) are never sent to the browser: the form only
+     * holds what the user types, and an empty secret keeps the stored one.
+     *
+     * @var array<string, array{base_url: string, api_key?: string, username?: string, password?: string}>
+     */
     public array $services = [
         'sonarr' => ['base_url' => '', 'api_key' => ''],
         'radarr' => ['base_url' => '', 'api_key' => ''],
@@ -17,256 +28,281 @@ new #[Layout('components.layouts.app')] #[Title('messages.settings')] class exte
         'jellyfin' => ['base_url' => '', 'api_key' => ''],
     ];
 
+    /** @var array<string, bool> */
+    #[Locked]
+    public array $hasSecret = [];
+
     public string $media_server_type = 'emby';
 
-    public function mount()
+    public bool $showWebhookToken = false;
+
+    public function mount(): void
     {
-        $dbServices = ServiceSetting::all()->keyBy('service_name');
-        
-        foreach ($this->services as $name => $values) {
-            if ($dbServices->has($name)) {
-                $this->services[$name]['base_url'] = $dbServices->get($name)->base_url;
-                if ($name === 'qbittorrent') {
-                    $this->services[$name]['username'] = $dbServices->get($name)->username;
-                    $this->services[$name]['password'] = $dbServices->get($name)->password;
-                } else {
-                    $this->services[$name]['api_key'] = $dbServices->get($name)->api_key;
-                }
+        $stored = ServiceSetting::all()->keyBy('service_name');
+
+        foreach (self::SERVICES as $name) {
+            $setting = $stored->get($name);
+            $this->services[$name]['base_url'] = (string) ($setting?->base_url ?? '');
+
+            if ($name === 'qbittorrent') {
+                $this->services[$name]['username'] = (string) ($setting?->username ?? '');
+                $this->hasSecret[$name] = filled($setting?->password);
+            } else {
+                $this->hasSecret[$name] = filled($setting?->api_key);
             }
         }
 
-        if ($dbServices->has('jellyfin') && $dbServices->get('jellyfin')->is_active) {
-            $this->media_server_type = 'jellyfin';
-        } else {
-            $this->media_server_type = 'emby';
-        }
+        $this->media_server_type = $stored->get('jellyfin')?->is_active ? 'jellyfin' : 'emby';
     }
 
-    public function save(string $serviceName)
+    public function save(string $serviceName): void
     {
-        $data = ['base_url' => $this->services[$serviceName]['base_url'], 'is_active' => true];
-        
+        $this->ensureKnownService($serviceName);
+
+        $secretField = $serviceName === 'qbittorrent' ? 'password' : 'api_key';
+
+        $this->validate([
+            "services.$serviceName.base_url" => ['required', 'url:http,https', 'max:500'],
+            "services.$serviceName.$secretField" => ['nullable', 'string', 'max:500'],
+            "services.$serviceName.username" => ['nullable', 'string', 'max:255'],
+        ], attributes: [
+            "services.$serviceName.base_url" => __('messages.base_url_label'),
+        ]);
+
+        $data = ['base_url' => rtrim($this->services[$serviceName]['base_url'], '/'), 'is_active' => true];
+
         if ($serviceName === 'qbittorrent') {
             $data['username'] = $this->services[$serviceName]['username'];
-            $data['password'] = $this->services[$serviceName]['password'];
-        } else {
-            $data['api_key'] = $this->services[$serviceName]['api_key'];
+        }
+
+        if (filled($this->services[$serviceName][$secretField] ?? null)) {
+            $data[$secretField] = $this->services[$serviceName][$secretField];
         }
 
         ServiceSetting::updateOrCreate(['service_name' => $serviceName], $data);
 
         if ($serviceName === 'emby') {
             ServiceSetting::where('service_name', 'jellyfin')->delete();
+            $this->hasSecret['jellyfin'] = false;
         } elseif ($serviceName === 'jellyfin') {
             ServiceSetting::where('service_name', 'emby')->delete();
+            $this->hasSecret['emby'] = false;
         }
+
+        if ($serviceName === 'qbittorrent') {
+            Cache::forget('corearr:qbit_session_cookie');
+        }
+
+        Cache::forget('corearr:arr_stats:v1');
+
+        $this->hasSecret[$serviceName] = $this->hasSecret[$serviceName] || isset($data[$secretField]);
+        $this->services[$serviceName][$secretField] = '';
 
         $this->dispatch('notify', title: __('messages.settings_saved'), message: __('messages.settings_saved_msg', ['service' => ucfirst($serviceName)]), type: 'success');
     }
 
-    public function test(string $serviceName, MediaStackService $mediaService)
+    public function test(string $serviceName, MediaStackService $mediaService): void
     {
+        $this->ensureKnownService($serviceName);
+
         $params = $this->services[$serviceName];
 
         if (empty($params['base_url'])) {
             $this->dispatch('notify', title: __('messages.url_missing_title'), message: __('messages.url_missing_msg'), type: 'error');
+
             return;
+        }
+
+        $this->validate(["services.$serviceName.base_url" => ['url:http,https', 'max:500']]);
+
+        // Fall back to the stored secret when the field was left blank.
+        $stored = ServiceSetting::where('service_name', $serviceName)->first();
+        if ($serviceName === 'qbittorrent') {
+            $params['password'] = filled($params['password'] ?? null) ? $params['password'] : (string) ($stored?->password ?? '');
+        } else {
+            $params['api_key'] = filled($params['api_key'] ?? null) ? $params['api_key'] : (string) ($stored?->api_key ?? '');
         }
 
         $result = $mediaService->testConnection($serviceName, $params);
 
-        if ($result['success']) {
-            $this->dispatch('notify', title: __('messages.connection_success_title'), message: $result['message'], type: 'success');
-        } else {
-            $this->dispatch('notify', title: __('messages.connection_fail_title'), message: $result['message'], type: 'error');
-        }
+        $this->dispatch(
+            'notify',
+            title: $result['success'] ? __('messages.connection_success_title') : __('messages.connection_fail_title'),
+            message: $result['message'],
+            type: $result['success'] ? 'success' : 'error',
+        );
+    }
+
+    public function disconnect(string $serviceName): void
+    {
+        $this->ensureKnownService($serviceName);
+
+        ServiceSetting::where('service_name', $serviceName)->delete();
+        Cache::forget('corearr:arr_stats:v1');
+
+        $this->services[$serviceName] = array_map(fn () => '', $this->services[$serviceName]);
+        $this->hasSecret[$serviceName] = false;
+
+        $this->dispatch('notify', title: __('messages.service_disconnected', ['service' => ucfirst($serviceName)]), type: 'info');
+    }
+
+    public function rotateWebhookToken(): void
+    {
+        ArrWebhookController::rotateToken();
+        $this->showWebhookToken = true;
+
+        $this->dispatch('notify', title: __('messages.webhook_token_rotated'), message: __('messages.webhook_token_rotated_msg'), type: 'warning');
+    }
+
+    public function webhookUrl(string $service): string
+    {
+        return route('webhooks.arr', ['service' => $service, 'token' => $this->showWebhookToken ? ArrWebhookController::token() : 'xxxxxxxx']);
+    }
+
+    private function ensureKnownService(string $serviceName): void
+    {
+        abort_unless(in_array($serviceName, self::SERVICES, true), 404);
     }
 };
 
 ?>
 
-<div class="space-y-8">
+@php
+    $definitions = [
+        'arr' => [
+            'title' => __('messages.settings_group_arr'),
+            'services' => [
+                'sonarr' => ['label' => 'Sonarr', 'port' => '8989', 'color' => 'from-sky-500 to-blue-600', 'letter' => 'S'],
+                'radarr' => ['label' => 'Radarr', 'port' => '7878', 'color' => 'from-amber-400 to-orange-500', 'letter' => 'R'],
+                'prowlarr' => ['label' => 'Prowlarr', 'port' => '9696', 'color' => 'from-orange-400 to-rose-500', 'letter' => 'P'],
+                'qbittorrent' => ['label' => 'qBittorrent', 'port' => '8080', 'color' => 'from-blue-500 to-indigo-600', 'letter' => 'qB'],
+            ],
+        ],
+        'media' => [
+            'title' => __('messages.settings_group_media'),
+            'services' => [
+                $media_server_type => ['label' => $media_server_type === 'jellyfin' ? 'Jellyfin' : 'Emby', 'port' => '8096', 'color' => $media_server_type === 'jellyfin' ? 'from-violet-500 to-fuchsia-500' : 'from-emerald-500 to-green-600', 'letter' => $media_server_type === 'jellyfin' ? 'J' : 'E', 'switcher' => true],
+                'jellyseerr' => ['label' => 'Jellyseerr', 'port' => '5055', 'color' => 'from-indigo-500 to-purple-600', 'letter' => 'Js'],
+            ],
+        ],
+    ];
+@endphp
+
+<div class="space-y-10">
     <div>
-        <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{{ __('messages.settings_title') }}</h2>
-        <p class="text-sm text-zinc-500">{{ __('messages.settings_subtitle') }}</p>
+        <h2 class="page-title">{{ __('messages.settings_title') }}</h2>
+        <p class="text-sm text-zinc-500 mt-1">{{ __('messages.settings_subtitle') }}</p>
     </div>
 
-    @php
-        $ports = ['sonarr' => '8989', 'radarr' => '7878', 'prowlarr' => '9696', 'qbittorrent' => '8080', 'jellyseerr' => '5055', 'emby' => '8096', 'jellyfin' => '8096'];
-    @endphp
-
-    <div class="space-y-4">
-        <h3 class="text-xl font-semibold text-zinc-800 dark:text-zinc-200 border-b border-zinc-200 dark:border-zinc-800 pb-2">Arr Services</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            @foreach(['sonarr' => 'Sonarr', 'radarr' => 'Radarr', 'qbittorrent' => 'qBittorrent', 'prowlarr' => 'Prowlarr'] as $key => $label)
-                <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{{ $label }}</h3>
-                        @if(!empty($services[$key]['base_url']))
-                            <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-green-500/10 text-[10px] font-bold text-green-600 dark:text-green-500 uppercase tracking-widest">
-                                <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Configured
-                            </span>
-                        @endif
-                    </div>
-                    <form wire:submit="save('{{ $key }}')" class="space-y-4">
-                        <div>
-                            <label class="block text-sm font-medium border-core-primary text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.base_url_label') }}</label>
-                            <input type="url" wire:model="services.{{ $key }}.base_url" placeholder="http://192.168.1.X:{{ $ports[$key] }}" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 text-zinc-900 dark:text-white focus:ring-2 focus:ring-core-primary outline-none transition" />
-                        </div>
-                        @if($key === 'qbittorrent')
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.username_label') }}</label>
-                                    <input type="text" wire:model="services.{{ $key }}.username" placeholder="admin" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 text-zinc-900 dark:text-white focus:ring-2 focus:ring-core-primary outline-none transition" />
+    @foreach ($definitions as $group)
+        <section class="space-y-4">
+            <h3 class="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">{{ $group['title'] }}</h3>
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                @foreach ($group['services'] as $key => $service)
+                    @php
+                        $configured = filled($services[$key]['base_url'] ?? null) && ($hasSecret[$key] ?? false);
+                        $secretField = $key === 'qbittorrent' ? 'password' : 'api_key';
+                    @endphp
+                    <div class="card p-5 sm:p-6" wire:key="service-{{ $key }}">
+                        <div class="flex items-center gap-3 mb-5">
+                            <div class="w-11 h-11 rounded-2xl bg-linear-to-br {{ $service['color'] }} text-white font-black text-sm flex items-center justify-center shadow-lg shrink-0">{{ $service['letter'] }}</div>
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-bold">{{ $service['label'] }}</h4>
+                                @if ($configured)
+                                    <p class="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>{{ __('messages.configured') }}</p>
+                                @else
+                                    <p class="text-xs text-zinc-500">{{ __('messages.not_configured') }}</p>
+                                @endif
+                            </div>
+                            @if ($service['switcher'] ?? false)
+                                <div class="flex p-1 rounded-xl bg-zinc-500/10">
+                                    @foreach (['emby' => 'Emby', 'jellyfin' => 'Jellyfin'] as $serverKey => $serverLabel)
+                                        <button type="button" wire:click="$set('media_server_type', '{{ $serverKey }}')"
+                                                @class(['px-3 py-1 text-xs font-semibold rounded-lg transition cursor-pointer', 'bg-[var(--surface-strong)] shadow text-core-text' => $media_server_type === $serverKey, 'text-zinc-500' => $media_server_type !== $serverKey])>{{ $serverLabel }}</button>
+                                    @endforeach
                                 </div>
+                            @endif
+                        </div>
+
+                        <form wire:submit="save('{{ $key }}')" class="space-y-4">
+                            <div>
+                                <label class="field-label" for="{{ $key }}-url">{{ __('messages.base_url_label') }}</label>
+                                <input id="{{ $key }}-url" type="url" wire:model="services.{{ $key }}.base_url" placeholder="http://192.168.1.10:{{ $service['port'] }}" class="field font-mono text-[13px]" />
+                                @error("services.$key.base_url") <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                            </div>
+
+                            <div @class(['grid gap-4', 'sm:grid-cols-2' => $key === 'qbittorrent'])>
+                                @if ($key === 'qbittorrent')
+                                    <div>
+                                        <label class="field-label" for="qbit-username">{{ __('messages.username_label') }}</label>
+                                        <input id="qbit-username" type="text" wire:model="services.qbittorrent.username" autocomplete="off" placeholder="admin" class="field" />
+                                    </div>
+                                @endif
                                 <div x-data="{ show: false }">
-                                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.password_label') }}</label>
+                                    <label class="field-label" for="{{ $key }}-secret">{{ $key === 'qbittorrent' ? __('messages.password_label') : __('messages.api_key_label') }}</label>
                                     <div class="relative">
-                                        <input :type="show ? 'text' : 'password'" wire:model="services.{{ $key }}.password" placeholder="••••••••" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 text-zinc-900 dark:text-white focus:ring-2 focus:ring-core-primary outline-none transition pr-10" />
-                                        <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 px-3 flex items-center text-zinc-400 hover:text-zinc-600 transition">
-                                            <svg x-show="!show" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                                            <svg x-show="show" style="display:none;" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
+                                        <input id="{{ $key }}-secret" :type="show ? 'text' : 'password'" wire:model="services.{{ $key }}.{{ $secretField }}" autocomplete="new-password"
+                                               placeholder="{{ ($hasSecret[$key] ?? false) ? __('messages.secret_unchanged_placeholder') : '••••••••••••••••' }}" class="field pr-10 font-mono text-[13px]" />
+                                        <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 px-3 text-zinc-400 hover:text-zinc-600 cursor-pointer" aria-label="Toggle">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                         </button>
                                     </div>
                                 </div>
                             </div>
-                        @else
-                            <div x-data="{ show: false }">
-                                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.api_key_label') }}</label>
-                                <div class="relative">
-                                    <input :type="show ? 'text' : 'password'" wire:model="services.{{ $key }}.api_key" placeholder="••••••••••••••••••••••••" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 text-zinc-900 dark:text-white focus:ring-2 focus:ring-core-primary outline-none transition pr-10" />
-                                    <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 px-3 flex items-center text-zinc-400 hover:text-zinc-600 transition">
-                                        <svg x-show="!show" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                                        <svg x-show="show" style="display:none;" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
-                                    </button>
-                                </div>
+
+                            <div class="flex flex-wrap items-center gap-2 pt-1">
+                                <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save('{{ $key }}')">{{ __('messages.save_button') }}</button>
+                                <button type="button" wire:click="test('{{ $key }}')" wire:loading.attr="disabled" wire:target="test('{{ $key }}')" class="btn btn-ghost">
+                                    <svg wire:loading wire:target="test('{{ $key }}')" class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                                    {{ __('messages.test_connection_button') }}
+                                </button>
+                                @if ($configured)
+                                    <button type="button" wire:click="disconnect('{{ $key }}')" wire:confirm="{{ __('messages.disconnect_confirm', ['service' => $service['label']]) }}" class="ml-auto text-xs font-semibold text-zinc-400 hover:text-red-500 cursor-pointer">{{ __('messages.disconnect') }}</button>
+                                @endif
                             </div>
-                        @endif
-                        <div class="pt-2 flex items-center gap-3">
-                            <button type="submit" class="cursor-pointer px-4 py-2 bg-core-primary text-white text-sm font-medium rounded-lg hover:bg-core-primary/90 transition shadow-md shadow-core-primary/20">
-                                {{ __('messages.save_button') }}
-                            </button>
-                            <button type="button" 
-                                    wire:click="test('{{ $key }}')"
-                                    wire:loading.attr="disabled"
-                                    class="cursor-pointer px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-sm font-medium rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition flex items-center gap-2">
-                                <svg wire:loading wire:target="test('{{ $key }}')" class="animate-spin h-4 w-4 text-zinc-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                <span wire:loading.remove wire:target="test('{{ $key }}')">{{ __('messages.test_connection_button') }}</span>
-                                <span wire:loading wire:target="test('{{ $key }}')">{{ __('messages.testing_connection') }}</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            @endforeach
-        </div>
-    </div>
-
-    <div class="space-y-4">
-        <h3 class="text-xl font-semibold text-zinc-800 dark:text-zinc-200 border-b border-zinc-200 dark:border-zinc-800 pb-2">{{ __('messages.media_server') }}</h3>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Media Server Selection -->
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="flex items-center gap-3">
-                        <h3 class="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{{ __('messages.media_server') }}</h3>
-                        @if(!empty($services[$media_server_type]['base_url']))
-                            <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-green-500/10 text-[10px] font-bold text-green-600 dark:text-green-500 uppercase tracking-widest">
-                                <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Configured
-                            </span>
-                        @endif
+                        </form>
                     </div>
-                    <div class="flex bg-zinc-100 dark:bg-zinc-950 p-1 rounded-lg">
-                        <button type="button" wire:click="$set('media_server_type', 'emby')" class="px-3 py-1 text-sm font-medium rounded-md transition {{ $media_server_type === 'emby' ? 'bg-core-primary text-white shadow' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200' }}">
-                            Emby
-                        </button>
-                        <button type="button" wire:click="$set('media_server_type', 'jellyfin')" class="px-3 py-1 text-sm font-medium rounded-md transition {{ $media_server_type === 'jellyfin' ? 'bg-core-primary text-white shadow' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200' }}">
-                            Jellyfin
-                        </button>
-                    </div>
-                </div>
-                
-                @php $activeSrv = $media_server_type; @endphp
-
-                <form wire:submit="save('{{ $activeSrv }}')" class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.base_url_label') }}</label>
-                        <input type="url" wire:model="services.{{ $activeSrv }}.base_url" placeholder="http://192.168.1.X:8096" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 text-zinc-900 dark:text-white focus:ring-2 focus:ring-core-primary outline-none transition" />
-                    </div>
-                    <div x-data="{ show: false }">
-                        <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.api_key_label') }}</label>
-                        <div class="relative">
-                            <input :type="show ? 'text' : 'password'" wire:model="services.{{ $activeSrv }}.api_key" placeholder="••••••••••••••••••••••••" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 text-zinc-900 dark:text-white focus:ring-2 focus:ring-core-primary outline-none transition pr-10" />
-                            <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 px-3 flex items-center text-zinc-400 hover:text-zinc-600 transition">
-                                <svg x-show="!show" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                                <svg x-show="show" style="display:none;" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="pt-2 flex items-center gap-3">
-                        <button type="submit" class="cursor-pointer px-4 py-2 bg-core-primary text-white text-sm font-medium rounded-lg hover:bg-core-primary/90 transition shadow-md shadow-core-primary/20">
-                            {{ __('messages.save_button') }}
-                        </button>
-                        <button type="button" 
-                                wire:click="test('{{ $activeSrv }}')"
-                                wire:loading.attr="disabled"
-                                class="cursor-pointer px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-sm font-medium rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition flex items-center gap-2">
-                            <svg wire:loading wire:target="test('{{ $activeSrv }}')" class="animate-spin h-4 w-4 text-zinc-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            </svg>
-                            <span wire:loading.remove wire:target="test('{{ $activeSrv }}')">{{ __('messages.test_connection_button') }}</span>
-                            <span wire:loading wire:target="test('{{ $activeSrv }}')">{{ __('messages.testing_connection') }}</span>
-                        </button>
-                    </div>
-                </form>
+                @endforeach
             </div>
+        </section>
+    @endforeach
 
-            <!-- Jellyseerr -->
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{{ __('messages.jellyseerr') }}</h3>
-                    @if(!empty($services['jellyseerr']['base_url']))
-                        <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-green-500/10 text-[10px] font-bold text-green-600 dark:text-green-500 uppercase tracking-widest">
-                            <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Configured
-                        </span>
-                    @endif
+    {{-- Webhooks --}}
+    <section class="space-y-4">
+        <h3 class="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">{{ __('messages.settings_group_webhooks') }}</h3>
+        <div class="card p-5 sm:p-6">
+            <div class="flex flex-col md:flex-row md:items-start gap-5">
+                <div class="w-11 h-11 rounded-2xl bg-linear-to-br from-core-primary to-core-secondary text-white flex items-center justify-center shadow-lg shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                 </div>
-                <form wire:submit="save('jellyseerr')" class="space-y-4">
+                <div class="flex-1 min-w-0 space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.base_url_label') }}</label>
-                        <input type="url" wire:model="services.jellyseerr.base_url" placeholder="http://192.168.1.X:5055" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 text-zinc-900 dark:text-white focus:ring-2 focus:ring-core-primary outline-none transition" />
+                        <h4 class="font-bold">{{ __('messages.webhooks_title') }}</h4>
+                        <p class="text-sm text-zinc-500 mt-1">{{ __('messages.webhooks_hint') }}</p>
                     </div>
-                    <div x-data="{ show: false }">
-                        <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">{{ __('messages.api_key_label') }}</label>
-                        <div class="relative">
-                            <input :type="show ? 'text' : 'password'" wire:model="services.jellyseerr.api_key" placeholder="••••••••••••••••••••••••" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 text-zinc-900 dark:text-white focus:ring-2 focus:ring-core-primary outline-none transition pr-10" />
-                            <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 px-3 flex items-center text-zinc-400 hover:text-zinc-600 transition">
-                                <svg x-show="!show" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                                <svg x-show="show" style="display:none;" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
-                            </button>
+
+                    @foreach (['sonarr' => 'Sonarr', 'radarr' => 'Radarr'] as $webhookService => $webhookLabel)
+                        <div x-data="{ copied: false }">
+                            <label class="field-label">{{ $webhookLabel }} · Settings › Connect › Webhook</label>
+                            <div class="flex gap-2">
+                                <input type="text" readonly value="{{ $this->webhookUrl($webhookService) }}" class="field font-mono text-xs" x-ref="url" @focus="$el.select()">
+                                @if ($showWebhookToken)
+                                    <button type="button" class="btn btn-ghost shrink-0" @click="navigator.clipboard.writeText($refs.url.value); copied = true; setTimeout(() => copied = false, 1500)">
+                                        <span x-text="copied ? '✓' : @js(__('messages.copy'))"></span>
+                                    </button>
+                                @endif
+                            </div>
                         </div>
+                    @endforeach
+
+                    <div class="flex flex-wrap gap-2">
+                        @unless ($showWebhookToken)
+                            <button type="button" wire:click="$set('showWebhookToken', true)" class="btn btn-primary">{{ __('messages.webhook_reveal') }}</button>
+                        @endunless
+                        <button type="button" wire:click="rotateWebhookToken" wire:confirm="{{ __('messages.webhook_rotate_confirm') }}" class="btn btn-ghost">{{ __('messages.webhook_rotate') }}</button>
                     </div>
-                    <div class="pt-2 flex items-center gap-3">
-                        <button type="submit" class="cursor-pointer px-4 py-2 bg-core-primary text-white text-sm font-medium rounded-lg hover:bg-core-primary/90 transition shadow-md shadow-core-primary/20">
-                            {{ __('messages.save_button') }}
-                        </button>
-                        <button type="button" 
-                                wire:click="test('jellyseerr')"
-                                wire:loading.attr="disabled"
-                                class="cursor-pointer px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-sm font-medium rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition flex items-center gap-2">
-                            <svg wire:loading wire:target="test('jellyseerr')" class="animate-spin h-4 w-4 text-zinc-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            </svg>
-                            <span wire:loading.remove wire:target="test('jellyseerr')">{{ __('messages.test_connection_button') }}</span>
-                            <span wire:loading wire:target="test('jellyseerr')">{{ __('messages.testing_connection') }}</span>
-                        </button>
-                    </div>
-                </form>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 </div>
-

@@ -1,0 +1,27 @@
+{
+    "id": "/dashboard",
+    "name": "CoreArr Command Center",
+    "short_name": "CoreArr",
+    "description": "Unified control center for Sonarr, Radarr, Prowlarr, qBittorrent, Jellyseerr and your media server.",
+    "start_url": "/dashboard?source=pwa",
+    "scope": "/",
+    "display": "standalone",
+    "display_override": ["window-controls-overlay", "standalone"],
+    "orientation": "any",
+    "background_color": "#06080F",
+    "theme_color": "#06080F",
+    "categories": ["entertainment", "utilities", "productivity"],
+    "icons": [
+        { "src": "/assets/logo/web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/assets/logo/web-app-manifest-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/assets/logo/web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+        { "src": "/assets/logo/web-app-manifest-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+        { "src": "/assets/logo/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    ],
+    "shortcuts": [
+        { "name": "Dashboard", "url": "/dashboard", "icons": [{ "src": "/assets/logo/web-app-manifest-192x192.png", "sizes": "192x192" }] },
+        { "name": "Downloads", "short_name": "Torrents", "url": "/torrents", "icons": [{ "src": "/assets/logo/web-app-manifest-192x192.png", "sizes": "192x192" }] },
+        { "name": "Library", "short_name": "Media", "url": "/media", "icons": [{ "src": "/assets/logo/web-app-manifest-192x192.png", "sizes": "192x192" }] },
+        { "name": "Activity", "url": "/activity", "icons": [{ "src": "/assets/logo/web-app-manifest-192x192.png", "sizes": "192x192" }] }
+    ]
+}

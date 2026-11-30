@@ -264,7 +264,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
             </div>
             <h3 class="text-xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">{{ __('messages.qbit_not_configured') }}</h3>
             <p class="text-zinc-500 mb-6 max-w-sm">{{ __('messages.torrent_subtitle') }}</p>
-            <a href="/settings" wire:navigate class="px-6 py-2.5 bg-core-primary text-white font-bold rounded-xl shadow-lg shadow-core-primary/20 hover:bg-core-primary/90 transition">
+            <a href="/settings" wire:navigate class="btn btn-primary px-6">
                 {{ __('messages.go_to_settings') }}
             </a>
         </div>
@@ -272,7 +272,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
         <!-- Header -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{{ __('messages.torrent_management') }}</h2>
+                <h2 class="page-title">{{ __('messages.torrent_management') }}</h2>
                 <p class="text-sm text-zinc-500">{{ __('messages.torrent_subtitle') }}</p>
             </div>
 
@@ -369,7 +369,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                         {{ __('messages.columns') }}
                     </button>
-                    <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl z-20 p-2">
+                    <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 card rounded-xl shadow-xl z-20 p-2">
                         @foreach($columns as $col => $visible)
                             <label class="flex items-center gap-3 px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-lg cursor-pointer transition">
                                 <input type="checkbox" wire:click="toggleColumn('{{ $col }}')" {{ $visible ? 'checked' : '' }} class="rounded border-zinc-300 text-core-primary focus:ring-core-primary">
@@ -382,7 +382,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
         </div>
 
         <!-- Desktop View: Table -->
-        <div class="hidden md:block bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden overflow-x-auto">
+        <div class="hidden md:block card shadow-sm overflow-hidden overflow-x-auto">
             <table class="w-full text-left border-collapse min-w-[800px]">
                 <thead>
                     <tr class="bg-zinc-50 dark:bg-zinc-800/50">
@@ -531,7 +531,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
         <div class="grid grid-cols-1 gap-4 md:hidden">
             @forelse($this->filteredTorrents as $torrent)
                 @php $hash = $torrent['hash'] ?? ''; @endphp
-                <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm space-y-4">
+                <div class="card p-5 shadow-sm space-y-4">
                     <!-- Header: Name & Status -->
                     <div class="flex justify-between items-start gap-3">
                         <div class="flex-1">
@@ -607,7 +607,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
                     </div>
                 </div>
             @empty
-                <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 text-center text-zinc-500">
+                <div class="card p-10 text-center text-zinc-500">
                     <div class="flex flex-col items-center">
                         <svg class="w-12 h-12 text-zinc-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                         <p class="text-lg font-medium text-zinc-900 dark:text-zinc-100 uppercase tracking-tight">{{ __('messages.no_torrents_found') }}</p>

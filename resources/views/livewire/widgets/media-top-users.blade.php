@@ -43,7 +43,7 @@ new #[Lazy] class extends Component {
     public function placeholder()
     {
         return <<<'HTML'
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden flex flex-col h-full animate-pulse">
+        <div class="card shadow-sm overflow-hidden flex flex-col h-full animate-pulse">
             <div class="p-5 border-b border-zinc-100 dark:border-zinc-800 h-16 bg-zinc-50/50 dark:bg-zinc-900/50"></div>
             <div class="p-5 space-y-4">
                 <div class="h-10 bg-zinc-200 dark:bg-zinc-800 rounded-xl w-full"></div>
@@ -57,7 +57,7 @@ new #[Lazy] class extends Component {
 ?>
 
 <div
-    class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden flex flex-col h-full">
+    class="card shadow-sm overflow-hidden flex flex-col h-full">
     <div
         class="p-5 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center bg-zinc-50/50 dark:bg-zinc-900/50">
         <div class="flex items-center gap-3">

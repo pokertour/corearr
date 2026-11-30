@@ -495,7 +495,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
 <div class="space-y-8">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            <h2 class="page-title">
                 {{ __('messages.dashboard_title') }}</h2>
             <p class="text-sm text-zinc-500">{{ __('messages.dashboard_subtitle') }}</p>
         </div>
@@ -541,7 +541,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
     @endif
 
     @if ($showCustomizePanel)
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm space-y-4">
+        <div class="card p-4 shadow-sm space-y-4">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ __('messages.dashboard_widgets') }}</p>
                 <button type="button" wire:click="resetDashboardPreferences"
@@ -666,7 +666,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
                 <p class="text-zinc-500 font-medium mb-4 text-center px-6">{{ __('messages.no_services_configured') }}
                 </p>
                 <a href="/settings" wire:navigate
-                    class="px-6 py-2.5 bg-core-primary text-white font-bold rounded-xl shadow-lg shadow-core-primary/20 hover:bg-core-primary/90 transition">
+                    class="btn btn-primary px-6">
                     {{ __('messages.go_to_settings') }}
                 </a>
             </div>
@@ -676,7 +676,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.dashboard')] class ext
                 <p class="text-zinc-500 font-medium mb-4 text-center px-6">{{ __('messages.no_dashboard_widgets_selected') }}
                 </p>
                 <button type="button" wire:click="resetDashboardPreferences"
-                    class="px-6 py-2.5 bg-core-primary text-white font-bold rounded-xl shadow-lg shadow-core-primary/20 hover:bg-core-primary/90 transition cursor-pointer">
+                    class="btn btn-primary px-6 cursor-pointer">
                     {{ __('messages.reset_dashboard_layout') }}
                 </button>
             </div>

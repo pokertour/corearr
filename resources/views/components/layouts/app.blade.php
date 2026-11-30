@@ -2,72 +2,69 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="antialiased">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __($title ?? 'messages.dashboard') }} &mdash; CoreArr</title>
 
-    {{-- Thème : appliqué sur <html>, résistant aux swaps wire:navigate (morphdom) --}}
-    <script>
-        function applyCoreArrTheme() {
-            var isDark = localStorage.getItem('corearr-theme') !== 'light';
-            document.documentElement.classList.toggle('dark', isDark);
-        }
+    <x-layouts.theme-script />
 
-        // Application initiale (avant le premier rendu CSS)
-        applyCoreArrTheme();
-
-        // ⚠️ Morphdom écrase les classes de <html> après chaque swap wire:navigate.
-        // livewire:navigated se déclenche APRÈS le swap → on ré-applique dark ici.
-        document.addEventListener('livewire:navigated', applyCoreArrTheme);
-
-        // Expose toggleTheme pour le bouton header
-        window.toggleCoreArrTheme = function() {
-            var isDark = !document.documentElement.classList.contains('dark');
-            document.documentElement.classList.toggle('dark', isDark);
-            localStorage.setItem('corearr-theme', isDark ? 'dark' : 'light');
-        };
-    </script>
-
-    <!-- Tailwind v4 & Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <!-- PWA & Mobile Web App Meta -->
     <x-layouts.pwa-head />
-
     @livewireStyles
 </head>
-<body class="text-core-text font-display flex h-screen bg-core-bg overflow-hidden selection:bg-core-primary selection:text-white">
+<body class="font-display text-core-text bg-core-bg h-dvh overflow-hidden flex">
+    <div class="aurora" aria-hidden="true"></div>
 
-    <!-- Desktop Sidebar -->
     <livewire:components.sidebar />
 
-    <!-- Main Content Area -->
-    <main class="flex-1 flex flex-col h-screen overflow-hidden lg:rounded-l-2xl lg:border-l border-zinc-200 dark:border-zinc-800/40 bg-core-bg dark:bg-zinc-950 dark:lg:bg-zinc-900 transition-colors relative z-0">
+    <main class="flex-1 min-w-0 flex flex-col h-dvh relative">
+        <header class="sticky top-0 z-30 glass border-b border-[var(--surface-border)] pt-safe">
+            <div class="h-16 px-4 lg:px-8 flex items-center gap-3">
+                <a href="{{ route('dashboard') }}" wire:navigate class="lg:hidden shrink-0">
+                    <img src="/assets/logo/logo.svg" alt="CoreArr" class="w-8 h-8">
+                </a>
 
-        <!-- Header -->
-        <header class="h-16 px-6 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800/50">
-            <h1 class="text-xl font-bold bg-linear-to-r from-core-primary to-core-secondary bg-clip-text text-transparent">
-                {{ __($title ?? 'CoreArr') }}
-            </h1>
-            <div class="flex items-center gap-4">
-                <button onclick="toggleCoreArrTheme()" class="cursor-pointer p-2 rounded-full hover:bg-zinc-800 text-zinc-400 hover:text-white transition outline-none"
-                        x-data="{ get isDark() { return document.documentElement.classList.contains('dark'); } }">
-                    <svg x-show="!isDark" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
-                    <svg x-show="isDark" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-                </button>
+                <h1 class="text-lg lg:text-xl font-extrabold tracking-tight truncate">
+                    {{ __($title ?? 'CoreArr') }}
+                </h1>
+
+                <div class="ml-auto flex items-center gap-1.5">
+                    <button type="button" x-data @click="$dispatch('open-command-palette')"
+                            class="hidden md:flex items-center gap-2 h-10 pl-3 pr-2 rounded-xl text-sm text-zinc-500 border border-[var(--surface-border)] bg-[var(--surface)] hover:text-core-text transition cursor-pointer w-64">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <span>{{ __('messages.search_anything') }}</span>
+                        <kbd class="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded-md border border-[var(--surface-border)] bg-zinc-100 dark:bg-white/5">⌘K</kbd>
+                    </button>
+                    <button type="button" x-data @click="$dispatch('open-command-palette')" class="btn-icon md:hidden" aria-label="{{ __('messages.search_anything') }}">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </button>
+
+                    <livewire:components.notification-center />
+
+                    <button type="button" onclick="toggleCoreArrTheme()" class="btn-icon" aria-label="{{ __('messages.toggle_theme') }}"
+                            x-data="{ dark: document.documentElement.classList.contains('dark') }"
+                            @corearr-theme-changed.window="dark = $event.detail.dark">
+                        <svg x-show="!dark" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                        <svg x-show="dark" x-cloak class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    </button>
+
+                    <a href="{{ route('profile') }}" wire:navigate class="lg:hidden ml-1 w-9 h-9 rounded-full bg-linear-to-br from-core-primary to-core-secondary text-white dark:text-zinc-950 text-xs font-bold flex items-center justify-center" aria-label="{{ __('messages.profile') }}">
+                        {{ auth()->user()->initials() }}
+                    </a>
+                </div>
             </div>
         </header>
 
-        <!-- Dynamic Content -->
-        <div class="flex-1 overflow-y-auto w-full pb-20 lg:pb-0 scroll-smooth">
-            <div class="max-w-[1800px] mx-auto p-4 lg:p-8">
+        <div id="main-scroll" class="flex-1 overflow-y-auto overscroll-contain scroll-smooth">
+            <div class="max-w-[1800px] mx-auto px-4 py-6 lg:px-8 lg:py-8 pb-32 lg:pb-10 animate-fade-up">
                 {{ $slot }}
             </div>
         </div>
-
     </main>
 
-    <!-- Mobile Tab Bar -->
     <livewire:components.tab-bar />
+
+    <x-command-palette />
 
     @livewireScripts
     <livewire:components.toast />
