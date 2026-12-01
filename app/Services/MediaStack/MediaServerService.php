@@ -49,10 +49,11 @@ class MediaServerService
     {
         if ($server === 'jellyfin') {
             return [
+                // Values are double-quoted and URL-encoded, as the MediaBrowser scheme requires.
                 'Authorization' => sprintf(
                     'MediaBrowser Client="CoreArr", Device="CoreArr", DeviceId="corearr-server", Version="%s", Token="%s"',
-                    str_replace('"', '', (string) config('corearr.version')),
-                    str_replace('"', '', $token),
+                    rawurlencode((string) config('corearr.version')),
+                    rawurlencode($token),
                 ),
                 'Accept' => 'application/json',
             ];
@@ -123,12 +124,22 @@ class MediaServerService
             return [];
         }
 
-        $response = Http::withHeaders($this->getHeaders())
-            ->get($this->getUrl("Users/{$userId}/Items"), [
-                'Recursive' => 'true',
-                'Fields' => 'ProviderIds,CommunityRating,PremiereDate',
-                'IncludeItemTypes' => 'Movie,Series',
-            ]);
+        $query = [
+            'Recursive' => 'true',
+            'Fields' => 'ProviderIds,CommunityRating,PremiereDate',
+            'IncludeItemTypes' => 'Movie,Series',
+        ];
+
+        // Jellyfin deprecated /Users/{id}/Items (10.9) in favour of /Items?userId=; Emby still uses the former.
+        if ($this->serverType === 'jellyfin') {
+            $response = Http::withHeaders($this->getHeaders())->get($this->getUrl('Items'), $query + ['userId' => $userId]);
+
+            if ($response->status() === 404) {
+                $response = Http::withHeaders($this->getHeaders())->get($this->getUrl("Users/{$userId}/Items"), $query);
+            }
+        } else {
+            $response = Http::withHeaders($this->getHeaders())->get($this->getUrl("Users/{$userId}/Items"), $query);
+        }
 
         if (! $response->successful()) {
             return [];

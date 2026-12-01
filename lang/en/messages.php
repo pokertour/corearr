@@ -625,7 +625,7 @@ return [
     'playback_import' => 'Import history',
     'playback_import_hint' => 'Import past plays from the Playback Reporting plugin (Emby built-in / Jellyfin plugin).',
     'playback_import_unavailable' => 'Playback Reporting not available',
-    'playback_import_unavailable_hint' => 'Install the "Playback Reporting" plugin on your server to import past plays.',
+    'playback_import_unavailable_hint' => 'Install the "Playback Reporting" plugin (a version compatible with your server, rebuilt for Jellyfin 12 if needed) to import past plays.',
     'playback_imported' => '{0} History already up to date|{1} :count play imported|[2,*] :count plays imported',
     'media_server_not_configured' => 'Connect Emby or Jellyfin in the settings to see playback statistics.',
     'now_playing' => 'Now playing',

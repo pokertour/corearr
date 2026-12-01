@@ -66,3 +66,37 @@ test('the media library is not stored in the livewire snapshot', function () {
         ->and($component->instance()->movies[0]['images'])->toHaveCount(1)
         ->and(strlen(json_encode($component->snapshot)))->toBeLessThan(50_000);
 });
+
+test('jellyfin library mapping uses the /Items?userId= endpoint with a fallback for older servers', function () {
+    ServiceSetting::create(['service_name' => 'jellyfin', 'base_url' => 'http://jellyfin.local', 'api_key' => 'secret', 'is_active' => true]);
+
+    Http::fake([
+        'jellyfin.local/Items*' => Http::response(['Items' => [['Id' => 'a', 'ProviderIds' => ['Tmdb' => '42'], 'UserData' => ['Played' => true]]]]),
+        '*' => Http::response([], 404),
+    ]);
+
+    $mapping = (new MediaServerService)->getLibraryMapping('user-1');
+
+    expect($mapping['42']['isWatched'])->toBeTrue();
+    Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'http://jellyfin.local/Items?') && str_contains($request->url(), 'userId=user-1'));
+});
+
+test('jellyfin library mapping falls back to the user route when /Items is unknown', function () {
+    ServiceSetting::create(['service_name' => 'jellyfin', 'base_url' => 'http://jellyfin.local', 'api_key' => 'secret', 'is_active' => true]);
+
+    Http::fake([
+        'jellyfin.local/Users/user-1/Items*' => Http::response(['Items' => [['Id' => 'b', 'ProviderIds' => ['Tmdb' => '7']]]]),
+        '*' => Http::response('Not found', 404),
+    ]);
+
+    expect((new MediaServerService)->getLibraryMapping('user-1'))->toHaveKey('7');
+});
+
+test('emby keeps the per-user items route', function () {
+    ServiceSetting::create(['service_name' => 'emby', 'base_url' => 'http://emby.local', 'api_key' => 'secret', 'is_active' => true]);
+    Http::fake(['*' => Http::response(['Items' => []])]);
+
+    (new MediaServerService)->getLibraryMapping('u');
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/Users/u/Items') && $request->hasHeader('X-Emby-Token', 'secret'));
+});
