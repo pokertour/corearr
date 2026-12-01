@@ -88,9 +88,9 @@ class MediaStackService
 
             // For Emby/Jellyfin
             if ($service === 'emby' || $service === 'jellyfin') {
-                $response = Http::timeout(5)->withHeaders([
-                    'X-Emby-Token' => $params['api_key'] ?? '',
-                ])->get($url.$endpoint);
+                $response = Http::timeout(8)
+                    ->withHeaders(MediaServerService::authHeaders($service, (string) ($params['api_key'] ?? '')))
+                    ->get($url.$endpoint);
             } else {
                 $response = Http::timeout(5)->withHeaders([
                     'X-Api-Key' => $params['api_key'] ?? '',
@@ -99,18 +99,19 @@ class MediaStackService
 
             if ($response->successful()) {
                 $jsonData = $response->json();
-                $info = $jsonData['version'] ?? $jsonData['Version'] ?? $response->body() ?: 'OK';
+                $info = $jsonData['version'] ?? $jsonData['Version'] ?? null;
+                $name = $jsonData['ServerName'] ?? null;
 
                 return [
                     'success' => true,
-                    'message' => "Connexion réussie à $service ($info)",
+                    'message' => __('messages.connection_ok', ['service' => ucfirst($service), 'details' => trim(implode(' · ', array_filter([$name, $info ? 'v'.ltrim((string) $info, 'v') : null])))]),
                 ];
             }
 
             return ['success' => false, 'message' => $this->getHumanError($response)];
 
         } catch (\Exception $e) {
-            return ['success' => false, 'message' => 'Impossible de joindre le serveur : '.$e->getMessage()];
+            return ['success' => false, 'message' => __('messages.connection_unreachable', ['error' => $e->getMessage()])];
         }
     }
 
@@ -128,13 +129,13 @@ class MediaStackService
         return ['success' => false, 'message' => "Échec d'authentification : ".($response->body() ?: 'Vérifiez vos identifiants')];
     }
 
-    private function getHumanError($response): string
+    private function getHumanError(Response $response): string
     {
         return match ($response->status()) {
-            401 => 'Non autorisé (Clé API invalide ?)',
-            403 => 'Accès refusé',
-            404 => 'Endpoint non trouvé (URL de base correcte ?)',
-            default => 'Erreur HTTP '.$response->status(),
+            401 => __('messages.connection_error_401'),
+            403 => __('messages.connection_error_403'),
+            404 => __('messages.connection_error_404'),
+            default => __('messages.connection_error_http', ['status' => $response->status()]),
         };
     }
 

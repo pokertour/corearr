@@ -34,7 +34,7 @@ test('the media server library scan hits the refresh endpoint', function () {
     expect(app(StackActionService::class)->run(StackAction::MediaServerLibraryScan)['success'])->toBeTrue();
 
     Http::assertSent(fn (Request $request) => $request->url() === 'http://jellyfin.local/Library/Refresh'
-        && $request->hasHeader('X-Emby-Token', 'jf-key'));
+        && str_contains($request->header('Authorization')[0] ?? '', 'Token="jf-key"'));
 });
 
 test('actions for unconfigured services are refused without any request', function () {

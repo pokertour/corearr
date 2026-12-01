@@ -34,8 +34,33 @@ class MediaServerService
             return [];
         }
 
+        return self::authHeaders($this->settings->service_name, (string) $this->settings->api_key);
+    }
+
+    /**
+     * Authentication headers for Emby / Jellyfin.
+     *
+     * Jellyfin 10.11+ rejects the legacy X-Emby-Token header by default, so it gets the
+     * "Authorization: MediaBrowser ..." scheme; Emby keeps using X-Emby-Token.
+     *
+     * @return array<string, string>
+     */
+    public static function authHeaders(string $server, string $token): array
+    {
+        if ($server === 'jellyfin') {
+            return [
+                // Values are double-quoted and URL-encoded, as the MediaBrowser scheme requires.
+                'Authorization' => sprintf(
+                    'MediaBrowser Client="CoreArr", Device="CoreArr", DeviceId="corearr-server", Version="%s", Token="%s"',
+                    rawurlencode((string) config('corearr.version')),
+                    rawurlencode($token),
+                ),
+                'Accept' => 'application/json',
+            ];
+        }
+
         return [
-            'X-Emby-Token' => $this->settings->api_key,
+            'X-Emby-Token' => $token,
             'Accept' => 'application/json',
         ];
     }
@@ -99,12 +124,22 @@ class MediaServerService
             return [];
         }
 
-        $response = Http::withHeaders($this->getHeaders())
-            ->get($this->getUrl("Users/{$userId}/Items"), [
-                'Recursive' => 'true',
-                'Fields' => 'ProviderIds,CommunityRating,PremiereDate',
-                'IncludeItemTypes' => 'Movie,Series',
-            ]);
+        $query = [
+            'Recursive' => 'true',
+            'Fields' => 'ProviderIds,CommunityRating,PremiereDate',
+            'IncludeItemTypes' => 'Movie,Series',
+        ];
+
+        // Jellyfin deprecated /Users/{id}/Items (10.9) in favour of /Items?userId=; Emby still uses the former.
+        if ($this->serverType === 'jellyfin') {
+            $response = Http::withHeaders($this->getHeaders())->get($this->getUrl('Items'), $query + ['userId' => $userId]);
+
+            if ($response->status() === 404) {
+                $response = Http::withHeaders($this->getHeaders())->get($this->getUrl("Users/{$userId}/Items"), $query);
+            }
+        } else {
+            $response = Http::withHeaders($this->getHeaders())->get($this->getUrl("Users/{$userId}/Items"), $query);
+        }
 
         if (! $response->successful()) {
             return [];

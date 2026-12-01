@@ -53,23 +53,23 @@ new class extends Component {
     </div>
 
     {{-- Tab bar docked to the bottom edge; its background extends under the iOS home indicator --}}
-    <div class="relative grid grid-cols-5 h-16 px-1 box-content pb-safe bg-[var(--surface-strong)]/95 backdrop-blur-xl border-t border-[var(--surface-border)] shadow-[0_-8px_30px_-12px_rgb(0_0_0/0.25)]">
+    <div class="relative grid grid-cols-5 h-[3.25rem] px-1 box-content pb-[var(--tabbar-inset)] bg-[var(--surface-strong)]/95 backdrop-blur-xl border-t border-[var(--surface-border)] shadow-[0_-8px_30px_-12px_rgb(0_0_0/0.25)]">
         @foreach ($mainItems as $item)
             @php $active = request()->routeIs($item['route']); @endphp
             <a href="{{ route($item['route']) }}" wire:navigate.hover
-               @class(['relative flex flex-col items-center justify-center gap-1 transition-colors', 'text-core-primary' => $active, 'text-zinc-400' => ! $active])>
+               @class(['relative flex flex-col items-center justify-center gap-0.5 transition-colors', 'text-core-primary' => $active, 'text-zinc-400' => ! $active])>
                 @if ($active)
-                    <span class="absolute inset-x-2 inset-y-1.5 rounded-2xl bg-core-primary/10"></span>
+                    <span class="absolute inset-x-2 inset-y-1 rounded-xl bg-core-primary/10"></span>
                 @endif
-                <svg class="relative w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="{{ $active ? '2.2' : '1.8' }}" d="{{ $item['icon'] }}"/></svg>
+                <svg class="relative w-[22px] h-[22px]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="{{ $active ? '2.2' : '1.8' }}" d="{{ $item['icon'] }}"/></svg>
                 <span class="relative text-[10px] font-semibold truncate max-w-full px-1">{{ __(match ($item['route']) { 'media' => 'messages.nav_short_media', 'dashboard' => 'messages.nav_short_dashboard', default => $item['label'] }) }}</span>
             </a>
         @endforeach
 
         <button type="button" @click="menuOpen = !menuOpen"
-                @class(['relative flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer', 'text-core-primary' => $isSecondaryActive, 'text-zinc-400' => ! $isSecondaryActive])
+                @class(['relative flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer', 'text-core-primary' => $isSecondaryActive, 'text-zinc-400' => ! $isSecondaryActive])
                 :class="menuOpen && '!text-core-primary'">
-            <svg class="relative w-6 h-6 transition-transform duration-200" :class="menuOpen && 'rotate-90'" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <svg class="relative w-[22px] h-[22px] transition-transform duration-200" :class="menuOpen && 'rotate-90'" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
             <span class="relative text-[10px] font-semibold">{{ __('messages.more') }}</span>
         </button>
     </div>

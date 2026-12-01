@@ -1,5 +1,6 @@
 <?php
 
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Layout;
@@ -15,7 +16,6 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
     use WithPagination;
 
     public bool $isConfigured = false;
-    public array $torrents = [];
     public ?string $confirmingDeletion = null;
     
     // Filtering & Sorting
@@ -46,9 +46,6 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
             $this->columns = array_merge($this->columns, Session::get('torrents_columns'));
         }
 
-        if ($this->isConfigured) {
-            $this->refreshTorrents($service);
-        }
     }
 
     public function updatedSearch() { $this->resetPage(); }
@@ -56,16 +53,33 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
     public function updatedFilterTracker() { $this->resetPage(); }
     public function updatedSortBy() { $this->resetPage(); }
 
-    public function refreshTorrents(MediaStackService $service)
+    /**
+     * Torrent list, fetched server-side on every request and never serialized into the
+     * Livewire snapshot (a large qBittorrent instance would exceed the payload limit).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    #[Computed]
+    public function torrents(): array
     {
-        $data = $service->getQbitData();
-        $rawTorrents = $data['torrents'] ?? [];
-        
-        // Inject the hash (the associative key) into each torrent object
-        $this->torrents = collect($rawTorrents)->map(function($t, $hash) {
-            $t['hash'] = $hash ?: ($t['infohash_v1'] ?? ($t['infohash_v2'] ?? ''));
-            return $t;
-        })->all();
+        if (! $this->isConfigured) {
+            return [];
+        }
+
+        $defaults = ['name' => '', 'size' => 0, 'progress' => 0, 'state' => '', 'dlspeed' => 0, 'upspeed' => 0, 'eta' => 8640000, 'ratio' => 0, 'tracker' => '', 'added_on' => 0, 'category' => ''];
+
+        return collect(app(MediaStackService::class)->getQbitData()['torrents'] ?? [])
+            ->filter(fn ($torrent) => is_array($torrent))
+            ->map(fn (array $torrent, $hash) => array_intersect_key($torrent, $defaults) + $defaults + [
+                'hash' => is_string($hash) && $hash !== '' ? $hash : ($torrent['infohash_v1'] ?? $torrent['infohash_v2'] ?? ''),
+            ])
+            ->values()
+            ->all();
+    }
+
+    public function refreshTorrents(): void
+    {
+        unset($this->torrents);
     }
 
     public function getFilteredTorrentsProperty()
@@ -143,7 +157,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
         if ($service->performQbitAction('pause', $hash)) {
             $this->dispatch('toast', message: __('messages.torrent_paused'), type: 'success');
             usleep(250000); // Wait 250ms for qBit to update state
-            $this->refreshTorrents($service);
+            $this->refreshTorrents();
         } else {
             $this->dispatch('toast', message: __('messages.error_performing_action'), type: 'error');
         }
@@ -154,7 +168,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
         if ($service->performQbitAction('resume', $hash)) {
             $this->dispatch('toast', message: __('messages.torrent_resumed'), type: 'success');
             usleep(250000); // Wait 250ms for qBit to update state
-            $this->refreshTorrents($service);
+            $this->refreshTorrents();
         } else {
             $this->dispatch('toast', message: __('messages.error_performing_action'), type: 'error');
         }
@@ -168,7 +182,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.torrents')] class exte
             $this->dispatch('toast', message: __('messages.torrent_deleted'), type: 'success');
             $this->confirmingDeletion = null;
             usleep(250000); // Wait 250ms for qBit to update state
-            $this->refreshTorrents($service);
+            $this->refreshTorrents();
         } else {
             $this->dispatch('toast', message: __('messages.error_performing_action'), type: 'error');
         }

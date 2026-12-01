@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Http;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -34,9 +37,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
     #[Url]
     public string $filterQuality = 'all';
 
-    public array $movies = [];
 
-    public array $series = [];
 
     public string $activeTab = 'movies';
 
@@ -80,18 +81,51 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
         }
     }
 
+    /**
+     * Library lists are computed server-side (cached briefly) instead of being stored in
+     * public properties: a large library would otherwise exceed Livewire's payload limit.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    #[Computed]
+    public function movies(): array
+    {
+        return $this->radarrConfigured
+            ? Cache::remember('corearr:media:library:radarr', now()->addMinute(), fn () => $this->fetchFromArr('radarr', '/api/v3/movie'))
+            : [];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    #[Computed]
+    public function series(): array
+    {
+        return $this->sonarrConfigured
+            ? Cache::remember('corearr:media:library:sonarr', now()->addMinute(), fn () => $this->fetchFromArr('sonarr', '/api/v3/series'))
+            : [];
+    }
+
+    #[On('media-updated')]
+    #[On('media-deleted')]
+    public function refreshLibrary(): void
+    {
+        Cache::forget('corearr:media:library:radarr');
+        Cache::forget('corearr:media:library:sonarr');
+        unset($this->movies, $this->series);
+        $this->updateAvailableGenres();
+    }
+
     public function loadMedia(MediaStackService $service)
     {
         if ($this->radarrConfigured) {
-            $this->movies = $this->fetchFromArr('radarr', '/api/v3/movie');
             $this->qualityProfiles['radarr'] = $service->getQualityProfiles('radarr');
         }
         if ($this->sonarrConfigured) {
-            $this->series = $this->fetchFromArr('sonarr', '/api/v3/series');
             $this->qualityProfiles['sonarr'] = $service->getQualityProfiles('sonarr');
         }
 
-        $this->updateAvailableGenres();
+        $this->refreshLibrary();
     }
 
     private function updateAvailableGenres()
@@ -138,12 +172,17 @@ new #[Layout('components.layouts.app')] #[Title('messages.media')] class extends
                         'id' => $item['id'],
                         'title' => $item['title'],
                         'year' => $item['year'] ?? ($item['firstAired'] ? Carbon::parse($item['firstAired'])->year : ''),
-                        'images' => $item['images'] ?? [],
+                        // Only the poster is needed by the grid / list.
+                        'images' => collect($item['images'] ?? [])
+                            ->where('coverType', 'poster')
+                            ->map(fn ($image) => array_intersect_key($image, array_flip(['coverType', 'url', 'remoteUrl'])))
+                            ->take(1)
+                            ->values()
+                            ->all(),
                         'monitored' => $item['monitored'] ?? false,
                         'hasFile' => (bool) $hasFile,
                         'qualityProfileId' => $item['qualityProfileId'] ?? 0,
                         'studio' => $item['studio'] ?? ($item['network'] ?? ''),
-                        'overview' => $item['overview'] ?? '',
                         'added' => $item['added'] ?? '',
                         'genres' => $item['genres'] ?? [],
                     ];
