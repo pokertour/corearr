@@ -171,25 +171,25 @@ new #[Layout('components.layouts.app')] #[Title('messages.profile')] class exten
 
 <div class="space-y-6">
     {{-- Hero --}}
-    <div class="card relative overflow-hidden p-6 sm:p-8">
+    <div class="card relative overflow-hidden p-4 sm:p-6">
         <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-linear-to-br from-core-primary/30 to-core-secondary/20 blur-3xl"></div>
-        <div class="relative flex flex-col sm:flex-row sm:items-center gap-5">
-            <div class="w-20 h-20 rounded-3xl bg-linear-to-br from-core-primary to-core-secondary text-white dark:text-zinc-950 text-2xl font-black flex items-center justify-center shadow-lg shadow-core-primary/30">
+        <div class="relative flex items-center gap-4 sm:gap-5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-linear-to-br from-core-primary to-core-secondary text-white dark:text-zinc-950 text-lg sm:text-xl font-black flex items-center justify-center shadow-lg shadow-core-primary/30 shrink-0">
                 {{ $user->initials() }}
             </div>
             <div class="flex-1 min-w-0">
-                <h2 class="page-title truncate">{{ $user->name }}</h2>
-                <p class="text-sm text-zinc-500 truncate">{{ $user->email }}</p>
-                <div class="flex flex-wrap gap-2 mt-3">
+                <h2 class="text-lg sm:text-2xl font-extrabold tracking-tight truncate">{{ $user->name }}</h2>
+                <p class="text-xs sm:text-sm text-zinc-500 truncate">{{ $user->email }}</p>
+                <div class="flex flex-wrap gap-1.5 mt-2">
                     @if ($user->two_factor_confirmed_at)
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                             {{ __('messages.2fa_enabled') }}
                         </span>
                     @else
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-semibold">{{ __('messages.2fa_recommended') }}</span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[11px] font-semibold">{{ __('messages.2fa_recommended') }}</span>
                     @endif
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-500/10 text-zinc-500 text-xs font-semibold">{{ __('messages.member_since', ['date' => $user->created_at?->isoFormat('LL')]) }}</span>
+                    <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-500/10 text-zinc-500 text-[11px] font-semibold">{{ __('messages.member_since', ['date' => $user->created_at?->isoFormat('LL')]) }}</span>
                 </div>
             </div>
         </div>

@@ -12,7 +12,7 @@ new class extends Component {
 
 ?>
 
-<aside class="hidden lg:flex flex-col w-72 shrink-0 h-dvh p-4">
+<aside class="hidden lg:flex flex-col w-72 shrink-0 h-full p-4">
     <div class="card flex flex-col h-full px-4 pb-4">
         <a href="{{ route('dashboard') }}" wire:navigate class="h-16 shrink-0 flex items-center gap-3 px-1 -mx-4 pl-5 mb-5 border-b border-[var(--surface-border)]">
             <div class="relative">

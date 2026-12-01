@@ -68,6 +68,12 @@
 
 @layer base {
     :root {
+        /*
+         * Mobile tab bar: native-like 52px row. On notched iPhones only part of the home-indicator
+         * inset is added below it (the indicator may overlap the bar's background, like native apps).
+         */
+        --tabbar-inset: max(calc(env(safe-area-inset-bottom) - 14px), 6px);
+        --tabbar-height: calc(3.25rem + var(--tabbar-inset));
         --sidebar-bg: transparent;
         --surface: rgb(255 255 255 / 0.82);
         --surface-strong: #FFFFFF;
@@ -292,8 +298,13 @@
 /* ---------- Typography ---------- */
 
 @utility page-title {
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
     line-height: 1.2;
+
+    @media (width >= 40rem) {
+        font-size: var(--text-2xl);
+    }
+
     font-weight: 800;
     letter-spacing: -0.025em;
     color: var(--color-core-text);
