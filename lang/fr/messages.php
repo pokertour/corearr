@@ -708,4 +708,10 @@ return [
     'notif_cat_release_day' => 'Jour de sortie',
     'notif_cat_release_day_desc' => 'Un film demandé ou un nouvel épisode d\'une série demandée sort aujourd\'hui (rappel du matin).',
     'show_past_days' => '{1} Afficher :count jour passé ce mois-ci|[2,*] Afficher les :count jours passés ce mois-ci',
+    'connection_ok' => 'Connexion réussie à :service (:details)',
+    'connection_unreachable' => 'Impossible de joindre le serveur : :error',
+    'connection_error_401' => 'Non autorisé : vérifiez la clé API.',
+    'connection_error_403' => 'Accès refusé.',
+    'connection_error_404' => 'Point d\'accès introuvable : vérifiez l\'URL de base.',
+    'connection_error_http' => 'Erreur HTTP :status',
 ];

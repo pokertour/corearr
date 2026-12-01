@@ -34,8 +34,32 @@ class MediaServerService
             return [];
         }
 
+        return self::authHeaders($this->settings->service_name, (string) $this->settings->api_key);
+    }
+
+    /**
+     * Authentication headers for Emby / Jellyfin.
+     *
+     * Jellyfin 10.11+ rejects the legacy X-Emby-Token header by default, so it gets the
+     * "Authorization: MediaBrowser ..." scheme; Emby keeps using X-Emby-Token.
+     *
+     * @return array<string, string>
+     */
+    public static function authHeaders(string $server, string $token): array
+    {
+        if ($server === 'jellyfin') {
+            return [
+                'Authorization' => sprintf(
+                    'MediaBrowser Client="CoreArr", Device="CoreArr", DeviceId="corearr-server", Version="%s", Token="%s"',
+                    str_replace('"', '', (string) config('corearr.version')),
+                    str_replace('"', '', $token),
+                ),
+                'Accept' => 'application/json',
+            ];
+        }
+
         return [
-            'X-Emby-Token' => $this->settings->api_key,
+            'X-Emby-Token' => $token,
             'Accept' => 'application/json',
         ];
     }

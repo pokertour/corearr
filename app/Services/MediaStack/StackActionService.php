@@ -98,7 +98,7 @@ class StackActionService
                     } elseif ($name === 'jellyseerr') {
                         $requests[] = $pool->as('jellyseerr.status')->timeout(6)->withHeaders(['X-Api-Key' => $setting->api_key])->get("$base/api/v1/status");
                     } elseif (in_array($name, ['emby', 'jellyfin'], true)) {
-                        $requests[] = $pool->as("$name.status")->timeout(6)->withHeaders(['X-Emby-Token' => $setting->api_key])->get("$base/System/Info");
+                        $requests[] = $pool->as("$name.status")->timeout(6)->withHeaders(MediaServerService::authHeaders($name, (string) $setting->api_key))->get("$base/System/Info");
                     }
                 }
 
@@ -189,7 +189,7 @@ class StackActionService
         $setting = $services->get('jellyfin') ?? $services->get('emby');
 
         return Http::timeout(10)
-            ->withHeaders(['X-Emby-Token' => $setting->api_key])
+            ->withHeaders(MediaServerService::authHeaders($setting->service_name, (string) $setting->api_key))
             ->post(rtrim($setting->base_url, '/').'/Library/Refresh')
             ->successful();
     }

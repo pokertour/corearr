@@ -708,4 +708,10 @@ return [
     'notif_cat_release_day' => 'Release day',
     'notif_cat_release_day_desc' => 'A requested movie or a new episode of a requested series is out today (morning reminder).',
     'show_past_days' => '{1} Show :count earlier day this month|[2,*] Show :count earlier days this month',
+    'connection_ok' => 'Connected to :service (:details)',
+    'connection_unreachable' => 'Cannot reach the server: :error',
+    'connection_error_401' => 'Unauthorized: check the API key.',
+    'connection_error_403' => 'Access denied.',
+    'connection_error_404' => 'Endpoint not found: check the base URL.',
+    'connection_error_http' => 'HTTP error :status',
 ];
