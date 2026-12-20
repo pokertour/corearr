@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+    /*
+    | Logivelle log shipping (https://github.com/pokertour/Logivelle).
+    | "app" receives warnings and errors, "security" receives authentication events.
+    | Both stay disabled until LOGIVELLE_URL and a stream key are set.
+    */
+    'logivelle' => [
+        'url' => env('LOGIVELLE_URL'),
+        'default' => 'app',
+        'keys' => [
+            'app' => env('LOGIVELLE_KEY_APP', env('LOGIVELLE_KEY')),
+            'security' => env('LOGIVELLE_KEY_SECURITY'),
+        ],
+    ],
+
 ];
