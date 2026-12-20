@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\Notifications\VapidKeys;
 use App\Support\Logivelle;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,12 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
+            // PHP / library deprecation notices go to Laravel's "deprecations" channel (discarded by
+            // default); they are not application errors and must not be shipped.
+            if (! $explicit && self::isDeprecationNotice()) {
+                return;
+            }
+
             Logivelle::send((string) $event->message, $event->level, key: (string) $keys[$stream]);
         });
     }
@@ -91,5 +98,19 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Whether the log event currently being handled was emitted by Laravel's deprecation handler.
+     */
+    private static function isDeprecationNotice(): bool
+    {
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 30) as $frame) {
+            if (($frame['function'] ?? null) === 'handleDeprecationError' && is_a($frame['class'] ?? '', HandleExceptions::class, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

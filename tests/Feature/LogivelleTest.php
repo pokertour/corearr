@@ -3,6 +3,7 @@
 use App\Http\Controllers\ArrWebhookController;
 use App\Models\User;
 use App\Support\Logivelle;
+use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -134,4 +135,26 @@ test('the logivelle:test command fails when Logivelle is not configured', functi
     config(['services.logivelle.url' => null]);
 
     $this->artisan('logivelle:test')->assertFailed();
+});
+
+test('deprecation notices are not shipped to Logivelle', function () {
+    config(['logging.deprecations.channel' => 'null']);
+
+    // Laravel ignores deprecations while running tests: force the production behaviour.
+    $handler = new class extends HandleExceptions
+    {
+        protected function shouldIgnoreDeprecationErrors()
+        {
+            return false;
+        }
+    };
+    $handler->handleDeprecationError('Since symfony/http-foundation 8.1: Directly setting property "headers" is deprecated.', __FILE__, __LINE__);
+
+    expect(Log::channel('deprecations'))->not->toBeNull();
+
+    Log::warning('A real warning');
+
+    $messages = collect(logivelleEvents())->map(fn (Request $request) => $request->data()['message'])->all();
+
+    expect($messages)->toBe(['A real warning']);
 });
