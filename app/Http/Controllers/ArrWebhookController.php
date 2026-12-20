@@ -7,6 +7,7 @@ use App\Services\Notifications\StackNotifier;
 use App\Services\Webhooks\ArrWebhookTranslator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class ArrWebhookController extends Controller
@@ -18,6 +19,7 @@ class ArrWebhookController extends Controller
         $expectedToken = AppSetting::getValue(self::TOKEN_KEY);
 
         if ($expectedToken === null || ! hash_equals($expectedToken, $token)) {
+            Log::warning("Webhook refused (invalid token) for $service from ".$request->ip(), ['logivelle_stream' => 'security']);
             abort(404);
         }
 

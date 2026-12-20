@@ -4,6 +4,7 @@ use App\Concerns\PasswordValidationRules;
 use App\Enums\NotificationCategory;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
@@ -80,6 +81,7 @@ new #[Layout('components.layouts.app')] #[Title('messages.profile')] class exten
         ]);
 
         Session::regenerate();
+        Log::warning('Password changed for '.auth()->user()->email.' from '.request()->ip(), ['logivelle_stream' => 'security']);
 
         $this->reset(['current_password', 'password', 'password_confirmation']);
         $this->dispatch('notify', title: __('messages.password_changed'), type: 'success');

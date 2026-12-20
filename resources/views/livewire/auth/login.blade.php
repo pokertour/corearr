@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -31,6 +33,7 @@ new class extends Component {
         $emailKey = 'login-email:'.Str::lower($this->email);
 
         if (RateLimiter::tooManyAttempts($ipKey, $this->maxAttemptsPerIp) || RateLimiter::tooManyAttempts($emailKey, $this->maxAttemptsPerEmail)) {
+            event(new Lockout(request()));
             $seconds = max(RateLimiter::availableIn($ipKey), RateLimiter::availableIn($emailKey));
             $this->addError('email', trans('auth.throttle', ['seconds' => $seconds]));
             $this->dispatch('notify', title: __('messages.login_rate_limited_title'), message: trans('auth.throttle', ['seconds' => $seconds]), type: 'error');
@@ -61,6 +64,7 @@ new class extends Component {
             return redirect()->intended(route('dashboard'));
         }
 
+        event(new Failed('web', $user, ['email' => Str::lower($this->email)]));
         RateLimiter::hit($ipKey, $this->decaySeconds);
         RateLimiter::hit($emailKey, $this->decaySeconds);
         $this->reset('password');
