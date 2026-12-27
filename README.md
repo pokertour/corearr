@@ -144,15 +144,17 @@ Get the default user in the docker log
 > 🔔 **Push notifications require HTTPS** (browsers only allow them on secure origins). Put CoreArr behind your usual reverse proxy (Traefik, Caddy, Nginx Proxy Manager…). On iOS/iPadOS, add CoreArr to the home screen first, then enable notifications from the profile page.
 
 #### Optional: ship logs to Logivelle
-CoreArr can forward its logs to [Logivelle](https://github.com/pokertour/Logivelle). Create the streams in Logivelle, then add to `.env`:
+CoreArr ships with the official [`logivelle/laravel`](https://github.com/pokertour/Logivelle-Laravel) package. Create the streams in [Logivelle](https://github.com/pokertour/Logivelle), then add to `.env`:
 
 ```dotenv
 LOGIVELLE_URL=https://logs.example.org
-LOGIVELLE_KEY_APP=...        # warnings and errors
+LOGIVELLE_KEY_APP=...        # application logs (required to enable forwarding)
 LOGIVELLE_KEY_SECURITY=...   # logins, refused logins, lockouts, 2FA and password changes, refused webhooks
+# LOGIVELLE_KEY_SCHEDULE=... # optional "schedule" channel
+# LOGIVELLE_BUFFER=/var/www/html/storage/logivelle  # optional retry queue during outages (flushed every minute)
 ```
 
-Restart the container, then check the setup with `docker exec corearr-app php artisan logivelle:test`. Local logs stay enabled; only the log message is sent (no context, stack trace or secrets).
+Restart the container, then check each stream with `docker exec corearr-app php artisan logivelle:test` and `docker exec corearr-app php artisan logivelle:test security`. Local logs stay enabled. Secrets in log context are masked by the package; signed and hybrid stream modes are supported through `LOGIVELLE_MODE_*` / `LOGIVELLE_DIR_*` (see the package documentation).
 
 #### 3. Image Registry (GHCR)
 A pre-built, optimized image is available on the **GitHub Container Registry**:

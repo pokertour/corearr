@@ -50,3 +50,9 @@ Schedule::call(static function (): void {
     ->dailyAt((string) config('corearr.release_notification_time', '09:00'))
     ->timezone((string) config('app.timezone'))
     ->withoutOverlapping(30);
+
+// Retry Logivelle deliveries that failed during an outage (only when LOGIVELLE_BUFFER is set).
+Schedule::command('logivelle:flush --limit=20')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->when(static fn (): bool => (bool) config('logivelle.enabled') && filled(config('logivelle.buffer')));
