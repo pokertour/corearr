@@ -25,6 +25,13 @@ if [ ! -f "$DB_PATH" ]; then
     chown www-data:www-data "$DB_PATH"
 fi
 
+# Logivelle retry buffer: private directory owned by the PHP user (logivelle/laravel requirement)
+if [ -n "$LOGIVELLE_BUFFER" ]; then
+    mkdir -p "$LOGIVELLE_BUFFER"
+    chown www-data:www-data "$LOGIVELLE_BUFFER"
+    chmod 700 "$LOGIVELLE_BUFFER"
+fi
+
 # Routine Laravel (migrations toujours nécessaires)
 php artisan migrate --force
 php artisan db:seed --force

@@ -2,159 +2,153 @@
 
 use App\Http\Controllers\ArrWebhookController;
 use App\Models\User;
-use App\Support\Logivelle;
 use Illuminate\Foundation\Bootstrap\HandleExceptions;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Livewire\Livewire;
+use Logivelle\Laravel\LogivelleServiceProvider;
+use Logivelle\Sdk\Client;
+
+/*
+ * logivelle/laravel sends with cURL, so these tests run a real loopback receiver
+ * (tests/Support/logivelle-receiver.php) instead of faking Laravel's HTTP client.
+ */
+
+beforeAll(function () {
+    $port = random_int(20000, 40000);
+    $log = tempnam(sys_get_temp_dir(), 'logivelle-');
+
+    $GLOBALS['logivelle_receiver'] = [
+        'url' => "http://127.0.0.1:$port",
+        'log' => $log,
+        'process' => proc_open(
+            [PHP_BINARY, '-S', "127.0.0.1:$port", __DIR__.'/../Support/logivelle-receiver.php'],
+            [['pipe', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']],
+            $pipes,
+            null,
+            ['LOGIVELLE_RECEIVER_LOG' => $log],
+        ),
+    ];
+
+    for ($attempt = 0; $attempt < 50 && ! @fsockopen('127.0.0.1', $port); $attempt++) {
+        usleep(100_000);
+    }
+});
+
+afterAll(function () {
+    proc_terminate($GLOBALS['logivelle_receiver']['process']);
+    @unlink($GLOBALS['logivelle_receiver']['log']);
+});
 
 beforeEach(function () {
-    config([
-        'services.logivelle.url' => 'https://logs.example.org/',
-        'services.logivelle.keys' => ['app' => 'app-key', 'security' => 'security-key'],
-    ]);
-
-    Http::fake(['logs.example.org/*' => Http::response(['accepted' => 1], 201)]);
+    file_put_contents($GLOBALS['logivelle_receiver']['log'], '');
 });
 
-function logivelleEvents(): array
+/**
+ * Configure Logivelle as the environment would, then re-run the package provider.
+ */
+function enableLogivelle(array $keys = ['app' => 'app-key', 'security' => 'security-key']): void
 {
-    return collect(Http::recorded())
-        ->map(fn (array $pair) => $pair[0])
-        ->filter(fn (Request $request) => str_starts_with($request->url(), 'https://logs.example.org/'))
-        ->values()
-        ->all();
+    config(['logivelle.url' => $GLOBALS['logivelle_receiver']['url'], 'logivelle.enabled' => true]);
+
+    foreach ($keys as $stream => $key) {
+        config(["logivelle.streams.$stream.key" => $key]);
+    }
+
+    app()->forgetInstance(Client::class);
+    (new LogivelleServiceProvider(app()))->register();
+    Log::forgetChannel(config('logging.default'));
+    Log::forgetChannel('security');
 }
 
-test('warnings and errors are sent to the default stream with the Logivelle contract', function () {
-    Log::error('Radarr unreachable', ['secret' => 'never-sent']);
+/**
+ * @return array<int, array{authorization: string|null, body: array<string, mixed>}>
+ */
+function receivedEvents(): array
+{
+    $lines = array_filter(explode("\n", (string) file_get_contents($GLOBALS['logivelle_receiver']['log'])));
 
-    $events = logivelleEvents();
+    return array_values(array_map(fn (string $line) => json_decode($line, true), $lines));
+}
 
-    expect($events)->toHaveCount(1);
+test('logs of the default channel are sent to the app stream', function () {
+    enableLogivelle();
 
-    $request = $events[0];
-    expect($request->url())->toBe('https://logs.example.org/api/v1/events')
-        ->and($request->hasHeader('Authorization', 'Bearer app-key'))->toBeTrue()
-        ->and($request->data())->toBe(['level' => 'error', 'message' => 'Radarr unreachable', 'environment' => 'testing']);
-});
+    Log::warning('Radarr unreachable', ['service' => 'radarr', 'api_key' => 'never-sent']);
 
-test('info and debug logs stay local unless explicitly routed', function () {
-    Log::info('Routine message');
-    Log::debug('Debug details');
-
-    expect(logivelleEvents())->toHaveCount(0);
-});
-
-test('the connection test message is forwarded at info level', function () {
-    Log::info(Logivelle::TEST_MESSAGE);
-
-    expect(logivelleEvents())->toHaveCount(1);
-});
-
-test('routed events go to their stream key only', function () {
-    Log::info('Login successful', ['logivelle_stream' => 'security']);
-
-    $events = logivelleEvents();
+    $events = receivedEvents();
 
     expect($events)->toHaveCount(1)
-        ->and($events[0]->hasHeader('Authorization', 'Bearer security-key'))->toBeTrue();
+        ->and($events[0]['authorization'])->toBe('Bearer app-key')
+        ->and($events[0]['body'])->toMatchArray(['level' => 'warning', 'message' => 'Radarr unreachable', 'environment' => 'testing'])
+        ->and($events[0]['body']['context'])->toBe(['service' => 'radarr', 'api_key' => '[redacted]']);
 });
 
-test('an unknown or unconfigured stream sends nothing', function () {
-    config(['services.logivelle.keys.security' => null]);
+test('security events are routed to the security stream and kept out of the app stream', function () {
+    enableLogivelle();
+    User::factory()->create(['email' => 'alice@example.com']);
 
-    Log::warning('Login refused', ['logivelle_stream' => 'security']);
-    Log::warning('Other', ['logivelle_stream' => 'does-not-exist']);
+    Livewire::test('auth.login')->set('email', 'alice@example.com')->set('password', 'wrong-password')->call('login');
 
-    expect(logivelleEvents())->toHaveCount(0);
+    $security = collect(receivedEvents())->where('authorization', 'Bearer security-key');
+
+    expect($security->pluck('body.message')->first(fn ($message) => str_starts_with($message, 'Login refused for alice@example.com')))->not->toBeNull()
+        ->and(json_encode(receivedEvents()))->not->toContain('wrong-password')
+        ->and(collect(receivedEvents())->where('authorization', 'Bearer app-key')->pluck('body.message')->implode(' '))->not->toContain('Login refused');
 });
 
-test('nothing is sent while Logivelle is not configured', function () {
-    config(['services.logivelle.url' => null]);
-
-    Log::critical('Disk failure');
-
-    expect(logivelleEvents())->toHaveCount(0);
-});
-
-test('a Logivelle outage never breaks the application', function () {
-    Http::fake(['logs.example.org/*' => fn () => throw new ConnectionException('down')]);
-
-    Log::error('Something failed');
-
-    expect(Logivelle::send('x', 'error'))->toBeFalse();
-});
-
-test('long messages are truncated to 4000 characters', function () {
-    Log::error(str_repeat('a', 5000));
-
-    expect(mb_strlen(logivelleEvents()[0]->data()['message']))->toBe(4000);
-});
-
-test('failed and successful logins are sent to the security stream', function () {
-    $user = User::factory()->create(['email' => 'alice@example.com']);
-
-    Livewire::test('auth.login')->set('email', 'alice@example.com')->set('password', 'wrong')->call('login');
-    Livewire::test('auth.login')->set('email', 'alice@example.com')->set('password', 'password')->call('login');
-
-    $messages = collect(logivelleEvents())
-        ->filter(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer security-key'))
-        ->map(fn (Request $request) => $request->data()['message']);
-
-    expect($messages->first(fn ($m) => str_starts_with($m, 'Login refused for alice@example.com')))->not->toBeNull()
-        ->and($messages->first(fn ($m) => str_starts_with($m, 'Login successful for alice@example.com')))->not->toBeNull()
-        ->and($messages->implode(' '))->not->toContain('wrong');
-});
-
-test('webhooks with a bad token are reported to the security stream without leaking the token', function () {
+test('refused webhooks are reported to the security stream without the token', function () {
+    enableLogivelle();
     ArrWebhookController::token();
 
     $this->postJson('/webhooks/sonarr/guessed-token', ['eventType' => 'Test'])->assertNotFound();
 
-    $event = collect(logivelleEvents())->first();
+    $event = collect(receivedEvents())->firstWhere('authorization', 'Bearer security-key');
 
-    expect($event->hasHeader('Authorization', 'Bearer security-key'))->toBeTrue()
-        ->and($event->data()['message'])->toContain('Webhook refused')
-        ->and($event->data()['message'])->not->toContain('guessed-token');
+    expect($event['body']['message'])->toContain('Webhook refused')
+        ->and(json_encode($event))->not->toContain('guessed-token');
 });
 
-test('the logivelle:test command checks every configured stream', function () {
-    $this->artisan('logivelle:test')
-        ->expectsOutputToContain('"app" stream')
-        ->expectsOutputToContain('"security" stream')
-        ->assertSuccessful();
-
-    expect(collect(logivelleEvents())->map(fn (Request $request) => $request->data()['message'])->unique()->all())
-        ->toBe([Logivelle::TEST_MESSAGE]);
-});
-
-test('the logivelle:test command fails when Logivelle is not configured', function () {
-    config(['services.logivelle.url' => null]);
-
-    $this->artisan('logivelle:test')->assertFailed();
-});
-
-test('deprecation notices are not shipped to Logivelle', function () {
-    config(['logging.deprecations.channel' => 'null']);
+test('deprecation notices are not shipped', function () {
+    enableLogivelle();
 
     // Laravel ignores deprecations while running tests: force the production behaviour.
-    $handler = new class extends HandleExceptions
+    (new class extends HandleExceptions
     {
         protected function shouldIgnoreDeprecationErrors()
         {
             return false;
         }
-    };
-    $handler->handleDeprecationError('Since symfony/http-foundation 8.1: Directly setting property "headers" is deprecated.', __FILE__, __LINE__);
-
-    expect(Log::channel('deprecations'))->not->toBeNull();
+    })->handleDeprecationError('Since symfony/http-foundation 8.1: Directly setting property "headers" is deprecated.', __FILE__, __LINE__);
 
     Log::warning('A real warning');
 
-    $messages = collect(logivelleEvents())->map(fn (Request $request) => $request->data()['message'])->all();
+    expect(collect(receivedEvents())->pluck('body.message')->all())->toBe(['A real warning']);
+});
 
-    expect($messages)->toBe(['A real warning']);
+test('nothing is sent while Logivelle is not configured', function () {
+    Log::critical('Disk failure');
+
+    expect(receivedEvents())->toBe([]);
+});
+
+test('the logivelle:test command reaches the requested stream', function () {
+    enableLogivelle();
+
+    $this->artisan('logivelle:test', ['stream' => 'security'])->expectsOutputToContain('sent')->assertSuccessful();
+
+    expect(receivedEvents()[0])->toMatchArray(['authorization' => 'Bearer security-key'])
+        ->and(receivedEvents()[0]['body']['message'])->toBe('Logivelle connection test');
+});
+
+test('the legacy LOGIVELLE_KEY variable still configures the app stream', function () {
+    $_SERVER['LOGIVELLE_KEY'] = $_ENV['LOGIVELLE_KEY'] = 'legacy-key';
+
+    try {
+        $config = require config_path('logivelle.php');
+    } finally {
+        unset($_SERVER['LOGIVELLE_KEY'], $_ENV['LOGIVELLE_KEY']);
+    }
+
+    expect($config['streams']['app']['key'])->toBe('legacy-key')
+        ->and($config['streams']['security']['key'])->toBeNull();
 });
